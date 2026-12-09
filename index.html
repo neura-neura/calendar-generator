@@ -19,8 +19,8 @@
 
   <main class="workspace">
     <div class="intro">
-      <h1>Calendarios personalizados</h1>
-      <p>Combina tu marca, tus colores y tus fechas en un calendario listo para imprimir.</p>
+      <h1>Minicalendarios personalizados</h1>
+      <p>Diseña una base con tu marca y un taco de 12 meses para recortar, grapar y arrancar.</p>
     </div>
 
     <div class="layout">
@@ -54,7 +54,7 @@
         </section>
 
         <section class="panel">
-          <div class="panel-title"><span class="section-icon" data-icon="palette"></span><h2>Color y formato</h2></div>
+          <div class="panel-title"><span class="section-icon" data-icon="palette"></span><h2>Color y fechas</h2></div>
           <label class="field">Paleta de colores
             <select id="palette">
               <option value="both">Automática · logo y fondo</option>
@@ -69,12 +69,7 @@
             <span class="hint" id="palette-description"></span>
           </div>
           <label class="field custom-color" id="custom-field" hidden>Color base <input type="color" id="custom-color" value="#6046b7"></label>
-          <div class="field-row">
-            <label class="field">Año <input id="year" type="number" value="2027" min="1900" max="2199" required></label>
-            <label class="field">Proporción
-              <select id="ratio"><option value="4:3">4:3 horizontal</option><option value="16:9">16:9 horizontal</option></select>
-            </label>
-          </div>
+          <label class="field">Año <input id="year" type="number" value="2027" min="1900" max="2199" required></label>
           <details class="disclosure">
             <summary><span data-icon="settings"></span> Opciones del calendario</summary>
             <div class="detail-fields">
@@ -93,28 +88,43 @@
             <button class="button icon-button" type="button" id="next" aria-label="Mes siguiente"><span data-icon="right"></span></button>
           </div>
         </div>
-        <div class="stage" id="stage"><div id="preview" class="preview-paper"></div></div>
+        <div class="stage" id="stage">
+          <div class="view-options" role="group" aria-label="Vista del minicalendario">
+            <button type="button" data-view="mounted" aria-pressed="true">Montado</button>
+            <button type="button" data-view="base" aria-pressed="false">Base</button>
+            <button type="button" data-view="leaf" aria-pressed="false">Hoja mensual</button>
+          </div>
+          <div id="preview" class="preview-paper"></div>
+        </div>
         <div class="studio-bottom">
           <nav id="months" class="months" aria-label="Meses"></nav>
           <div class="preview-footer">
-            <span class="hint">Elige un día para añadir una nota.</span>
+            <span class="hint">Base de <strong>9 × 12 cm</strong> · Hojas de <strong>7 × 6.5 cm</strong></span>
             <button type="button" class="button quiet" id="note-button"><span data-icon="edit"></span> Añadir fecha especial</button>
           </div>
         </div>
       </section>
     </div>
+    <section class="assembly" aria-labelledby="assembly-title">
+      <h2 id="assembly-title">Cómo armarlo</h2>
+      <ol>
+        <li><strong>Imprime y recorta.</strong> Usa cartulina para la base y papel común para las hojas mensuales. Sigue las marcas de corte.</li>
+        <li><strong>Centra y grapa.</strong> Apila los meses con enero al frente y alinea el taco con el recuadro de la base. Grapa al centro de la franja superior.</li>
+        <li><strong>Retira cada mes.</strong> Si quieres un desprendimiento más limpio, microperfora cada hoja por la línea punteada antes de grapar.</li>
+      </ol>
+    </section>
     <noscript>Activa JavaScript para usar el editor de calendarios.</noscript>
   </main>
 
   <dialog id="print-dialog" aria-labelledby="print-title">
     <form id="print-form">
       <div class="dialog-heading"><h2 id="print-title">Preparar impresión</h2><button type="button" class="button icon-button dismiss" aria-label="Cerrar">×</button></div>
-      <label class="field">Páginas <select id="scope"><option value="month">Mes en vista previa</option><option value="year">Año completo · 12 hojas</option></select></label>
+      <label class="field">Piezas <select id="scope"><option value="kit">Juego completo · base y 12 meses</option><option value="base">Solo la base</option><option value="year">Solo el taco · 12 meses</option><option value="month">Solo el mes en vista previa</option></select></label>
       <div class="field-row">
-        <label class="field">Papel <select id="paper"><option value="letter">Carta horizontal</option><option value="a4">A4 horizontal</option></select></label>
+        <label class="field">Papel de impresión <select id="paper"><option value="letter">Carta vertical</option><option value="a4">A4 vertical</option></select></label>
         <label class="field">Margen mínimo <select id="margin"><option value="10">10 mm</option><option value="12" selected>12 mm</option><option value="15">15 mm</option></select></label>
       </div>
-      <p class="dialog-help">Elige «Guardar como PDF» o tu impresora en el diálogo del navegador. Usa escala del 100 %, activa los gráficos de fondo y desactiva encabezados y pies de página.</p>
+      <p class="dialog-help">El papel es solo el soporte de impresión. Las piezas conservan su tamaño final. Elige «Guardar como PDF» o tu impresora, usa <strong>escala del 100 %</strong>, activa los gráficos de fondo y desactiva encabezados y pies de página. Comprueba la escala con la regla de 5 cm.</p>
       <div class="dialog-actions"><button type="button" class="button dismiss">Volver</button><button class="button primary" type="submit"><span data-icon="printer"></span> Imprimir diseño</button></div>
     </form>
   </dialog>
@@ -123,7 +133,8 @@
     <form id="note-form">
       <div class="dialog-heading"><h2 id="note-title">Fecha especial</h2><button type="button" class="button icon-button dismiss" aria-label="Cerrar">×</button></div>
       <label class="field">Día <select id="note-day"></select></label>
-      <label class="field">Nota <input id="note-text" type="text" maxlength="42" placeholder="Ej. Aniversario"></label>
+      <label class="field">Nota <input id="note-text" type="text" maxlength="24" placeholder="Ej. Aniversario" aria-describedby="note-hint"></label>
+      <p id="note-hint" class="hint">Hasta 24 caracteres para que se lea en la hoja mini.</p>
       <div class="dialog-actions"><button class="button" id="delete-note" type="button">Quitar nota</button><button class="button primary" type="submit">Guardar nota</button></div>
     </form>
   </dialog>

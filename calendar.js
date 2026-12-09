@@ -3,21 +3,17 @@ const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
 const weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const fullWeekdays = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 
-// Each month defines a color relationship and its own decorative composition.
+// Seasonal base hues and their accent relationships.
 const designs = [
-  { hue: 259, offset: 33, art: 'orbit', x: 92, y: 104 },
-  { hue: 325, offset: 38, art: 'bands', angle: 128 },
-  { hue: 153, offset: 38, art: 'orbit', x: 76, y: -46 },
-  { hue: 205, offset: -39, art: 'dots' },
-  { hue: 124, offset: -58, art: 'bands', angle: 151 },
-  { hue: 180, offset: 42, art: 'orbit', x: 99, y: 8 },
-  { hue: 27, offset: -31, art: 'bands', angle: 63 },
-  { hue: 47, offset: -35, art: 'dots' },
-  { hue: 174, offset: 46, art: 'bands', angle: 104 },
-  { hue: 18, offset: -41, art: 'orbit', x: 94, y: 55 },
-  { hue: 286, offset: 49, art: 'dots' },
-  { hue: 349, offset: 42, art: 'orbit', x: 75, y: 23 },
+  { hue: 259, offset: 33 }, { hue: 325, offset: 38 }, { hue: 153, offset: 38 },
+  { hue: 205, offset: -39 }, { hue: 124, offset: -58 }, { hue: 180, offset: 42 },
+  { hue: 27, offset: -31 }, { hue: 47, offset: -35 }, { hue: 174, offset: 46 },
+  { hue: 18, offset: -41 }, { hue: 286, offset: 49 }, { hue: 349, offset: 42 },
 ];
+
+// Finished dimensions in millimeters. Preview and print share these proportions.
+const baseSize = { width: 90, height: 120 };
+const leafSize = { width: 70, height: 65, top: 48, staple: 5 };
 
 const paths = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h1m3 0h1m3 0h1"/>',
@@ -39,7 +35,7 @@ function icon(name) {
 }
 
 const get = id => document.getElementById(id);
-const state = { month: 0, year: 2027, assets: {}, notes: new Map() };
+const state = { month: 0, year: 2027, view: 'mounted', assets: {}, notes: new Map() };
 const assetRequests = { logo: 0, background: 0 };
 const symbols = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = value => value.replace(/[&<>"']/g, character => symbols[character]);
@@ -138,7 +134,6 @@ function paletteFor(month) {
       `--week-color:${cssRgb(week)}`, `--grid-line:${cssRgb(toRgb(mainHue, .26, .84))}`,
       `--calendar-ink:${cssRgb(toRgb(mainHue, .31, .15))}`,
       `--art-color:${cssRgb(art)}`, '--art-line:#ffffff48',
-      `--orbit-x:${design.x ?? 85}%`, `--orbit-y:${design.y ?? 80}%`, `--art-angle:${design.angle ?? 115}deg`,
     ].join(';'),
   };
 }
@@ -209,10 +204,35 @@ function miniCalendar(year, month) {
   const title = `${months[data.month]} ${data.year}`;
   const header = weekdays.map((day, index) => `<th scope="col" aria-label="${fullWeekdays[index]}">${day[0]}</th>`).join('');
   const rows = data.rows.map(row => '<tr>' + row.map(day => `<td>${day >= 1 && day <= data.days ? day : ''}</td>`).join('') + '</tr>').join('');
-  return `<div class="mini"><strong>${title}</strong><table aria-label="${title}"><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="mini"><strong>${months[data.month].slice(0, 3)} ${data.year}</strong><table aria-label="${title}"><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 const noteKey = (month, day) => `${state.year}-${month + 1}-${day}`;
+
+function backing(monthlyLeaf = '') {
+  const palette = paletteFor(0);
+  const { logo, background } = state.assets;
+  const name = escapeHtml(get('brand').value.trim());
+  const phone = escapeHtml(get('phone').value.trim());
+  const location = escapeHtml(get('location').value.trim());
+  const logoMarkup = logo ? `<img class="brand-logo" src="${logo.url}" alt="${name ? '' : 'Logotipo'}">` : '';
+  const contact = `${phone ? `<span>${icon('phone')}${phone}</span>` : ''}${location ? `<span>${icon('pin')}${location}</span>` : ''}`;
+  const pad = monthlyLeaf
+    ? `<div class="pad-slot mounted-pad">${monthlyLeaf}</div>`
+    : '<div class="pad-slot slot-guide"><span class="staple-mark" aria-hidden="true"></span><span class="slot-caption">Coloca aquí el taco<small>7 × 6.5 cm</small></span></div>';
+
+  return `<article class="base-piece" aria-label="${monthlyLeaf ? 'Minicalendario montado' : 'Base del minicalendario'}" style="${palette.style}">
+    ${background ? `<img class="base-bg" src="${background.url}" alt=""><div class="backing-shade"></div>` : '<div class="hero-art"></div>'}
+    <div class="base-outline" aria-hidden="true"></div>
+    <div class="base-info${logo ? ' has-logo' : ''}${contact || name ? ' has-details' : ''}">
+      ${logoMarkup || (name ? '' : '<span class="base-mark" aria-hidden="true">✦</span>')}
+      ${name ? `<div class="brand-name">${name}</div>` : ''}
+      <span class="base-year">${state.year}</span>
+      ${contact ? `<div class="contact">${contact}</div>` : ''}
+    </div>
+    ${pad}
+  </article>`;
+}
 
 function monthSheet(month, interactive, palette = paletteFor(month)) {
   const { year } = state;
@@ -220,12 +240,6 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
   const title = `${months[month]} ${year}`;
   const showWeeks = get('weeks').checked;
   const neighbors = get('neighbors').checked;
-  const { logo, background } = state.assets;
-  const name = escapeHtml(get('brand').value.trim());
-  const phone = escapeHtml(get('phone').value.trim());
-  const location = escapeHtml(get('location').value.trim());
-  const logoMarkup = logo ? `<img src="${logo.url}" alt="${name ? '' : 'Logotipo'}">` : '<span class="brand-mark" aria-hidden="true">✦</span>';
-  const contact = `${phone ? `<span>${icon('phone')}${phone}</span>` : ''}${location ? `<span>${icon('pin')}${location}</span>` : ''}`;
   const headings = weekdays.map((day, index) => `<th scope="col" aria-label="${fullWeekdays[index]}">${day}</th>`).join('');
 
   const rows = data.rows.map(row => {
@@ -242,29 +256,31 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
     return `<tr>${week}${cells}</tr>`;
   }).join('');
 
-  return `<article class="sheet" aria-label="${title}" style="${palette.style}">
+  const monthTitleSize = Math.min(6.25, 63 / months[month].length);
+  return `<article class="sheet" aria-label="${title}" style="${palette.style};--month-title-size:${monthTitleSize}cqw">
     <div class="calendar">
-      <div class="calendar-hero">
-        ${background ? `<img class="hero-image" src="${background.url}" alt=""><div class="hero-shade"></div>`
-          : `<div class="hero-art ${designs[month].art}"></div>`}
-        <div class="brand-block">${logoMarkup}<div>${name ? `<div class="brand-name">${name}</div>` : ''}${contact ? `<div class="contact">${contact}</div>` : ''}</div></div>
-        <h3 class="hero-month" style="margin:0">${months[month]}</h3><span class="hero-year">${year}</span>
-      </div>
-      <div class="calendar-body${neighbors ? '' : ' no-adjacent'}">
+      <div class="staple-band" aria-hidden="true"><span class="staple-mark"></span></div>
+      <div class="calendar-content">
+        <div class="leaf-heading${neighbors ? '' : ' no-adjacent'}">
+          ${neighbors ? miniCalendar(year, month - 1) : ''}
+          <div class="leaf-title"><h3 class="hero-month">${months[month]}</h3><span class="hero-year">${year}</span></div>
+          ${neighbors ? miniCalendar(year, month + 1) : ''}
+        </div>
         <table class="main-grid" aria-label="${title}"><thead><tr>${showWeeks ? '<th class="week" scope="col" aria-label="Semana ISO">Sem.</th>' : ''}${headings}</tr></thead><tbody>${rows}</tbody></table>
-        ${neighbors ? `<div class="adjacent">${miniCalendar(year, month - 1)}<span class="month-index">${String(month + 1).padStart(2, '0')} / 12</span>${miniCalendar(year, month + 1)}</div>` : ''}
       </div>
     </div>
   </article>`;
 }
 
 function render() {
-  const { month, year } = state;
-  const ratio = get('ratio').value;
-  const palette = paletteFor(month);
-  get('preview').classList.toggle('wide', ratio === '16:9');
-  get('preview').innerHTML = monthSheet(month, true, palette);
-  get('preview-meta').textContent = `${months[month]} ${year} · ${ratio} horizontal`;
+  const { month, year, view } = state;
+  const palette = paletteFor(view === 'base' ? 0 : month);
+  const leaf = view === 'base' ? '' : monthSheet(month, true, palette);
+  get('preview').innerHTML = view === 'leaf' ? leaf : backing(leaf);
+  get('preview-meta').textContent = view === 'base' ? `Base ${year} · 9 × 12 cm` : `${months[month]} ${year}`;
+  document.querySelectorAll('[data-view]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.view === view));
+  });
   get('swatches').innerHTML = palette.colors.map(color => `<span style="background:${hex(color)}" title="${hex(color)}"></span>`).join('');
   get('palette-description').textContent = palette.description;
   [...get('months').children].forEach((button, index) => {
@@ -277,6 +293,7 @@ function render() {
 function selectMonth(month) {
   if (month < 0 || month >= months.length) return;
   state.month = month;
+  if (state.view === 'base') state.view = 'mounted';
   render();
   get('announcement').textContent = `Vista previa de ${months[month]} de ${state.year}`;
 }
@@ -303,28 +320,64 @@ function saveNote(note) {
   if (note) state.notes.set(key, note);
   else state.notes.delete(key);
   get('note-dialog').close();
+  if (state.view === 'base') state.view = 'mounted';
   render();
   get('preview').querySelector(`[data-day="${day}"]`).focus();
   get('announcement').textContent = note ? 'Nota guardada' : 'Nota eliminada';
 }
 
-const paperSizes = { letter: [279.4, 215.9], a4: [297, 210] };
+const paperSizes = { letter: [215.9, 279.4], a4: [210, 297] };
+const pieceGap = 5;
+
+function printPage(title, instructions, pieces, columns, nextStep) {
+  return `<section class="print-page">
+    <h2>${title}<small>${instructions}</small></h2>
+    <div class="piece-grid" style="--columns:${columns}">${pieces.map(piece => `<div class="crop-piece">${piece}</div>`).join('')}</div>
+    <div class="print-legend"><span>${nextStep}</span><span class="scale">5 cm · escala 100 %</span></div>
+  </section>`;
+}
 
 function preparePrint() {
   const [width, height] = paperSizes[get('paper').value];
   const margin = Number(get('margin').value);
-  const wide = get('ratio').value === '16:9';
-  const printWidth = Math.min(width - 2 * margin - .6, (height - 2 * margin - 1.2) * (wide ? 16 / 9 : 4 / 3));
+  const scope = get('scope').value;
   const pageStyle = get('print-style') ?? Object.assign(document.createElement('style'), { id: 'print-style' });
   pageStyle.textContent = `@page { size: ${width}mm ${height}mm; margin: ${margin}mm; }`;
   if (!pageStyle.isConnected) document.head.append(pageStyle);
   const pages = get('print-pages');
   pages.style.setProperty('--print-height', `${height - 2 * margin}mm`);
-  pages.style.setProperty('--print-design-width', `${printWidth}mm`);
-  pages.classList.toggle('wide', wide);
-  const included = get('scope').value === 'year' ? months.map((_, index) => index) : [state.month];
-  pages.innerHTML = included.map(month => `<div class="print-page">${monthSheet(month, false)}</div>`).join('');
+  pages.style.setProperty('--piece-gap', `${pieceGap}mm`);
+
+  const sheets = [];
+  if (scope === 'kit' || scope === 'base') {
+    sheets.push(printPage('Base · 9 × 12 cm', 'Imprime esta página en cartulina.', [backing()], 1,
+      'Recorta por las marcas y alinea el taco con el recuadro.'));
+  }
+  if (scope !== 'base') {
+    // Reserve 4 mm for the side guides and 36 mm for the header, footer and guides.
+    const columns = Math.floor((width - 2 * margin - 4 + pieceGap) / (leafSize.width + pieceGap));
+    const rows = Math.floor((height - 2 * margin - 36 + pieceGap) / (leafSize.height + pieceGap));
+    const capacity = columns * rows;
+    const included = scope === 'month' ? [state.month] : months.map((_, index) => index);
+    for (let start = 0; start < included.length; start += capacity) {
+      const batch = included.slice(start, start + capacity);
+      const range = batch.length === 1 ? months[batch[0]] : `${months[batch[0]]} a ${months[batch.at(-1)].toLowerCase()}`;
+      sheets.push(printPage(`${range} · ${state.year}`, 'Hojas de 7 × 6.5 cm. Imprime en papel común.',
+        batch.map(month => monthSheet(month, false)), Math.min(columns, batch.length),
+        'Recorta, ordena y grapa en la marca. La línea punteada sirve de guía para el desprendimiento.'));
+    }
+  }
+  pages.innerHTML = sheets.join('');
 }
+
+const dimensions = document.documentElement.style;
+dimensions.setProperty('--base-ratio', `${baseSize.width} / ${baseSize.height}`);
+dimensions.setProperty('--pad-ratio', `${leafSize.width} / ${leafSize.height}`);
+dimensions.setProperty('--base-width', `${baseSize.width}mm`);
+dimensions.setProperty('--leaf-width', `${leafSize.width}mm`);
+dimensions.setProperty('--pad-top-on-base', `${100 * leafSize.top / baseSize.height}%`);
+dimensions.setProperty('--pad-width-on-base', `${100 * leafSize.width / baseSize.width}%`);
+dimensions.setProperty('--staple-on-pad', `${100 * leafSize.staple / leafSize.height}%`);
 
 document.querySelectorAll('[data-icon]').forEach(element => {
   element.innerHTML = icon(element.dataset.icon);
@@ -352,7 +405,7 @@ for (const key of ['logo', 'background']) {
   });
 }
 
-for (const id of ['brand', 'phone', 'location', 'custom-color', 'ratio', 'weeks', 'neighbors']) {
+for (const id of ['brand', 'phone', 'location', 'custom-color', 'weeks', 'neighbors']) {
   get(id).addEventListener('input', render);
 }
 get('palette').addEventListener('change', event => {
@@ -374,6 +427,12 @@ get('previous').addEventListener('click', () => {
 get('next').addEventListener('click', () => {
   selectMonth(state.month + 1);
   if (state.month === 11) get('previous').focus();
+});
+document.querySelectorAll('[data-view]').forEach(button => {
+  button.addEventListener('click', () => {
+    state.view = button.dataset.view;
+    render();
+  });
 });
 get('preview').addEventListener('click', event => {
   const button = event.target.closest('[data-day]');

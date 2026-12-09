@@ -14,7 +14,7 @@ Las fechas cívicas corresponden al día conmemorativo. [Calendario Cívico de M
 
 ## Impresión y montaje
 
-1. Compara las vistas Montado, Base y Hoja mensual. Las imágenes y cambios se conservan en la pestaña durante la edición.
+1. Compara las vistas Montado, Base y Hoja mensual. En **Acabado de la base** puedes elegir el degradado y los adornos laterales. Cada ajuste se aplica también al PDF. Las imágenes y cambios se conservan en la pestaña durante la edición.
 2. Abre **Imprimir / PDF** y elige las piezas, papel Carta o A4 vertical y el margen. En el cuadro del navegador, selecciona escala del 100 %, activa los gráficos de fondo y desactiva encabezados y pies de página. La regla de 5 cm incluida en el PDF permite comprobar la escala.
 3. Imprime la base en cartulina y las hojas mensuales en papel común. Recorta por las marcas. Si quieres facilitar el desprendimiento, microperfora cada hoja por la línea punteada antes de apilarla.
 4. Coloca enero arriba, alinea el taco con el recuadro de la base y grapa en la marca central de la franja superior de 5 mm.

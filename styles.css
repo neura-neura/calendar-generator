@@ -180,13 +180,43 @@ dialog form { display: grid; gap: 14px; }
 }
 .base-bg, .backing-shade, .hero-art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .base-bg { object-fit: cover; }
-.backing-shade { background: linear-gradient(180deg, #111024d9 0%, #1110248f 33%, transparent 56%); }
+.backing-shade.palette {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--hero-color) 76%, transparent), color-mix(in srgb, var(--art-color) 34%, transparent) 27%, transparent 58%);
+}
+.backing-shade.light { background: linear-gradient(180deg, #ffffffc4, #ffffff49 28%, transparent 57%); }
+.backing-shade.dark { background: linear-gradient(180deg, #111024d9, #11102473 28%, transparent 57%); }
 .hero-art {
   background:
-    repeating-radial-gradient(ellipse at 80% 46%, transparent 0 4.3cqw, var(--art-line) 4.3cqw 4.6cqw, transparent 4.6cqw 5.5cqw),
     radial-gradient(ellipse at 106% 69%, var(--art-color), transparent 70%),
     radial-gradient(ellipse at 0 82%, var(--accent-ink), transparent 60%);
 }
+.base-ornaments { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.base-ornaments > span { position: absolute; top: 7%; left: 4.5%; width: 13cqw; height: 33cqw; }
+.base-ornaments > span + span { top: 10%; left: auto; right: 4.5%; transform: scaleX(-1); }
+.base-ornaments.sparkles span::before, .base-ornaments.sparkles span::after {
+  content: ""; position: absolute; inset: 0;
+  --star: polygon(50% 0, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0 50%, 38% 36%);
+  --small-star: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  background: var(--art-color);
+}
+.base-ornaments.sparkles span::before { width: 11.5cqw; height: 11.5cqw; clip-path: var(--star); }
+.base-ornaments.sparkles span::after { inset: 16cqw auto auto 0; width: 6.8cqw; height: 6.8cqw; clip-path: var(--small-star); }
+.base-ornaments.sparkles span { filter: drop-shadow(0 .24cqw .12cqw var(--heading-color)) drop-shadow(0 0 .28cqw var(--paper-color)); }
+.base-ornaments.arcs > span {
+  width: 26cqw; height: 35cqw; left: -12cqw; top: 5%; transform: rotate(-18deg);
+}
+.base-ornaments.arcs > span + span { left: auto; right: -12cqw; top: 9%; transform: rotate(18deg); }
+.base-ornaments.arcs > span, .base-ornaments.arcs span::before, .base-ornaments.arcs span::after {
+  border: .68cqw solid var(--accent-ink); border-radius: 50%; box-shadow: 0 0 0 .22cqw var(--paper-color);
+}
+.base-ornaments.arcs span::before, .base-ornaments.arcs span::after { content: ""; position: absolute; inset: 3.2cqw; }
+.base-ornaments.arcs span::after { inset: 6.4cqw; }
+.base-ornaments.dots > span {
+  top: 5.5%; width: 14cqw; height: 31cqw;
+  background: radial-gradient(circle, var(--art-color) 0 .82cqw, var(--paper-color) .88cqw 1.06cqw, transparent 1.14cqw) 0 0 / 4.3cqw 4.3cqw;
+  mask-image: linear-gradient(160deg, #000 25%, transparent 88%);
+}
+.base-ornaments.dots > span + span { top: 11%; }
 .base-outline { position: absolute; inset: 1.2cqw; border: .34cqw solid #fff8; border-radius: 2.8cqw; z-index: -1; }
 .base-info {
   position: absolute; inset: 2.3% 7% auto; height: 35.2%; display: flex; flex-direction: column;
@@ -202,11 +232,15 @@ dialog form { display: grid; gap: 14px; }
   overflow-wrap: anywhere; max-width: 100%;
 }
 .has-logo .brand-name, .has-details .brand-name { font-size: 4.65cqw; }
+.on-image .brand-name, .on-image .contact > span {
+  padding: .53cqw 1.4cqw; border-radius: 1.1cqw; background: var(--paper-color); color: var(--calendar-ink);
+}
 .base-year {
   border-radius: 1.6cqw; color: var(--hero-color); background: #fff;
   font-size: 6cqw; font-weight: 850; line-height: 1; padding: .8cqw 4cqw; letter-spacing: -.035em;
 }
 .base-mark { font-size: 11cqw; line-height: 1; }
+.on-image .base-mark { color: var(--hero-color); background: var(--paper-color); border-radius: 50%; width: 12cqw; text-align: center; }
 .contact { display: flex; justify-content: center; flex-wrap: wrap; gap: .3cqw 2cqw; font-size: 3.45cqw; font-weight: 700; line-height: 1.15; }
 .contact > span { display: inline-flex; align-items: center; gap: .65cqw; }
 .contact svg { width: 3cqw; height: 3cqw; }
@@ -266,23 +300,27 @@ dialog form { display: grid; gap: 14px; }
 .main-grid thead th { background: var(--heading-color); color: white; font-size: 2.55cqw; height: 4.75cqw; font-weight: 760; }
 .main-grid .week { width: 7cqw; }
 .main-grid tbody th { border-top: .17cqw solid var(--grid-line); background: var(--week-color); color: var(--accent-ink); font-weight: 800; font-size: 2.25cqw; }
-.main-grid td { border-left: .17cqw solid var(--grid-line); border-top: .17cqw solid var(--grid-line); background: white; overflow: hidden; }
+.main-grid td { position: relative; border-left: .17cqw solid var(--grid-line); border-top: .17cqw solid var(--grid-line); background: white; overflow: hidden; }
 .main-grid td:first-child { border-left: 0; }
 .main-grid td.weekend { background: var(--week-color); }
 .main-grid td.outside { background: var(--paper-color); }
 .day-content {
-  width: 100%; min-width: 0; min-height: 100%; display: flex; flex-direction: column; justify-content: center;
+  /* An annotation never participates in table row sizing. */
+  position: absolute; inset: 0; width: 100%; display: flex; flex-direction: column; justify-content: center;
   align-items: center; gap: .15cqw; padding: .21cqw .27cqw; color: inherit; background: transparent; border: 0;
 }
+.day-content > span { flex: none; }
 button.day-content:hover { background: var(--week-color); box-shadow: inset 0 0 0 .35cqw var(--accent-ink); }
 button.day-content:focus-visible { outline-offset: -2px; }
 .day-number { font-size: 5.25cqw; font-weight: 820; line-height: .92; letter-spacing: -.06em; }
 .weekend .day-number, .special .day-number, .day-note { color: var(--accent-ink); }
 .special .day-number::after { content: ""; display: inline-block; width: .85cqw; height: .85cqw; border-radius: 50%; background: currentColor; vertical-align: top; margin-left: .47cqw; }
-.day-note { font-size: 1.85cqw; line-height: 1.05; font-weight: 720; overflow-wrap: anywhere; max-width: 100%; }
+.day-note { font-size: min(var(--note-size, 1.85cqw), var(--note-fit)); line-height: 1.05; font-weight: 720; overflow-wrap: anywhere; max-width: 100%; text-wrap: balance; }
 .day-note.personal { color: var(--calendar-ink); font-weight: 590; }
 .has-both .day-number { font-size: 4.6cqw; }
-.has-both .day-note { font-size: 1.72cqw; }
+.has-both .day-note { --note-size: 1.72cqw; }
+.six-weeks .has-both .day-number { font-size: 3.35cqw; }
+.six-weeks .has-both .day-note { --note-size: 1.48cqw; }
 .assembly { margin-top: 20px; padding: 16px 20px; border-radius: 16px; background: white; border: 1px solid var(--line); }
 .assembly h2 { font-size: 1.05rem; }
 .assembly ol { margin: 10px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-inline-start: 18px; color: var(--muted); font-size: .88rem; }

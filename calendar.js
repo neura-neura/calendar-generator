@@ -43,6 +43,28 @@ const symbols = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 const escapeHtml = value => value.replace(/[&<>"']/g, character => symbols[character]);
 const wrapHue = value => (value + 360) % 360;
 const white = [255, 255, 255];
+const labelMeasure = document.createElement('canvas').getContext('2d');
+const labelTypeface = getComputedStyle(document.documentElement).fontFamily;
+
+function dayLabel(text, type, fullText = text) {
+  // Keep up to two lines inside the narrowest day column, including ISO weeks.
+  const width = 11.3;
+  labelMeasure.font = `${type === 'personal' ? 590 : 720} 100px ${labelTypeface}`;
+  const measure = value => labelMeasure.measureText(value).width / 100;
+  let lineLength = measure(text);
+  if (lineLength * 1.85 > width) {
+    const words = text.split(/\s+/);
+    const parts = words.length > 1 ? words : Array.from(text);
+    const spacer = words.length > 1 ? ' ' : '';
+    for (let index = 1; index < parts.length; index++) {
+      const first = parts.slice(0, index).join(spacer);
+      const second = parts.slice(index).join(spacer);
+      lineLength = Math.min(lineLength, Math.max(measure(first), measure(second)));
+    }
+  }
+  const size = Math.min(1.85, width / Math.max(1, lineLength)).toFixed(3);
+  return `<span class="day-note ${type}" style="--note-fit:${size}cqw" title="${escapeHtml(fullText)}">${escapeHtml(text)}</span>`;
+}
 
 function monthData(year, month) {
   const first = new Date(Date.UTC(year, month, 1));
@@ -135,7 +157,7 @@ function paletteFor(month) {
       `--accent-ink:${cssRgb(accent)}`, `--paper-color:${cssRgb(tint)}`,
       `--week-color:${cssRgb(week)}`, `--grid-line:${cssRgb(toRgb(mainHue, .26, .84))}`,
       `--calendar-ink:${cssRgb(toRgb(mainHue, .31, .15))}`,
-      `--art-color:${cssRgb(art)}`, '--art-line:#ffffff48',
+      `--art-color:${cssRgb(art)}`,
     ].join(';'),
   };
 }
@@ -223,6 +245,8 @@ const noteKey = (month, day) => `${state.year}-${month + 1}-${day}`;
 function backing(monthlyLeaf = '') {
   const palette = paletteFor(0);
   const { logo, background } = state.assets;
+  const shade = get('backing-shade').value;
+  const ornament = get('backing-ornament').value;
   const name = escapeHtml(get('brand').value.trim());
   const phone = escapeHtml(get('phone').value.trim());
   const location = escapeHtml(get('location').value.trim());
@@ -233,9 +257,11 @@ function backing(monthlyLeaf = '') {
     : '<div class="pad-slot slot-guide"><span class="staple-mark" aria-hidden="true"></span><span class="slot-caption">Coloca aquí el taco<small>7 × 6.5 cm</small></span></div>';
 
   return `<article class="base-piece" aria-label="${monthlyLeaf ? 'Minicalendario montado' : 'Base del minicalendario'}" style="${palette.style}">
-    ${background ? `<img class="base-bg" src="${background.url}" alt=""><div class="backing-shade"></div>` : '<div class="hero-art"></div>'}
+    ${background ? `<img class="base-bg" src="${background.url}" alt="">` : '<div class="hero-art"></div>'}
+    ${shade === 'none' ? '' : `<div class="backing-shade ${shade}" aria-hidden="true"></div>`}
+    ${ornament === 'none' ? '' : `<div class="base-ornaments ${ornament}" aria-hidden="true"><span></span><span></span></div>`}
     <div class="base-outline" aria-hidden="true"></div>
-    <div class="base-info${logo ? ' has-logo' : ''}${contact || name ? ' has-details' : ''}">
+    <div class="base-info${logo ? ' has-logo' : ''}${contact || name ? ' has-details' : ''}${background ? ' on-image' : ''}">
       ${logoMarkup || (name ? '' : '<span class="base-mark" aria-hidden="true">✦</span>')}
       ${name ? `<div class="brand-name">${name}</div>` : ''}
       <span class="base-year">${state.year}</span>
@@ -258,14 +284,13 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
     const week = showWeeks ? `<th scope="row">${isoWeek(year, month, row[0])}</th>` : '';
     const cells = row.map((day, column) => {
       if (day < 1 || day > data.days) return '<td class="outside"></td>';
-      const note = escapeHtml(state.notes.get(noteKey(month, day)) ?? '');
+      const note = state.notes.get(noteKey(month, day)) ?? '';
       const event = observances[`${month + 1}-${day}`];
-      const eventLabel = event ? escapeHtml(event[0]) : '';
-      const content = `<span class="day-number">${day}</span>${event
-        ? `<span class="day-note observance" title="${eventLabel}">${escapeHtml(event[1] ?? event[0])}</span>` : ''}${note
-        ? `<span class="day-note personal">${note}</span>` : ''}`;
+      const eventText = event ? dayLabel(event[1] ?? event[0], 'observance', event[0]) : '';
+      const personalText = note ? dayLabel(note, 'personal') : '';
+      const content = `<span class="day-number">${day}</span>${eventText}${personalText}`;
       const classes = [column >= 5 ? 'weekend' : '', note || event ? 'special' : '', note && event ? 'has-both' : ''].join(' ');
-      const label = [`${day} de ${months[month].toLowerCase()}`, eventLabel, note].filter(Boolean).join(', ');
+      const label = escapeHtml([`${day} de ${months[month].toLowerCase()}`, event?.[0], note].filter(Boolean).join(', '));
       return `<td class="${classes}">${interactive
         ? `<button class="day-content" type="button" data-day="${day}" aria-label="${label}">${content}</button>`
         : `<div class="day-content">${content}</div>`}</td>`;
@@ -283,7 +308,7 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
           <div class="leaf-title"><h3 class="hero-month">${months[month]}</h3><span class="hero-year">${year}</span></div>
           ${neighbors ? miniCalendar(year, month + 1) : ''}
         </div>
-        <table class="main-grid" aria-label="${title}"><thead><tr>${showWeeks ? '<th class="week" scope="col" aria-label="Semana ISO">Sem.</th>' : ''}${headings}</tr></thead><tbody>${rows}</tbody></table>
+        <table class="main-grid${data.rows.length === 6 ? ' six-weeks' : ''}" aria-label="${title}"><thead><tr>${showWeeks ? '<th class="week" scope="col" aria-label="Semana ISO">Sem.</th>' : ''}${headings}</tr></thead><tbody>${rows}</tbody></table>
       </div>
     </div>
   </article>`;
@@ -435,6 +460,12 @@ for (const key of ['logo', 'background']) {
 
 for (const id of ['brand', 'phone', 'location', 'custom-color', 'weeks', 'neighbors', 'observances']) {
   get(id).addEventListener('input', render);
+}
+for (const id of ['backing-shade', 'backing-ornament']) {
+  get(id).addEventListener('input', () => {
+    if (state.view === 'leaf') state.view = 'mounted';
+    render();
+  });
 }
 get('palette').addEventListener('change', event => {
   get('custom-field').hidden = event.target.value !== 'custom';

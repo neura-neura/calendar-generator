@@ -51,6 +51,27 @@
               <label class="field">Ubicación <input id="location" type="text" placeholder="Ej. Ciudad de México" maxlength="42"></label>
             </div>
           </details>
+          <details class="disclosure" open>
+            <summary><span data-icon="palette"></span> Acabado de la base</summary>
+            <div class="detail-fields">
+              <label class="field">Degradado sobre el fondo
+                <select id="backing-shade">
+                  <option value="none">Sin degradado</option>
+                  <option value="palette">Color de la paleta</option>
+                  <option value="light">Luz suave</option>
+                  <option value="dark">Sombra oscura</option>
+                </select>
+              </label>
+              <label class="field">Adornos laterales
+                <select id="backing-ornament">
+                  <option value="sparkles">Destellos</option>
+                  <option value="arcs">Arcos</option>
+                  <option value="dots">Puntos</option>
+                  <option value="none">Sin adornos</option>
+                </select>
+              </label>
+            </div>
+          </details>
         </section>
 
         <section class="panel">

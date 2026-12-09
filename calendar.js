@@ -1,6 +1,7 @@
 import { buildObservances } from './observances.js';
 import { baseSize, leafSize, sizes, scaledSize, sizeLabel, planPdf } from './print-layout.js';
 import { downloadPdf } from './pdf-export.js';
+import { readDraft, writeDraft, readImage, writeImage } from './draft-storage.js';
 
 const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -38,13 +39,79 @@ const get = id => document.getElementById(id);
 const mobileLayout = window.matchMedia('(max-width: 860px), (max-width: 960px) and (pointer: coarse)');
 const selectedSize = () => sizes.find(size => size.id === get('pdf-size').value);
 const state = { month: 0, year: 2027, view: 'mounted', assets: {}, notes: new Map() };
+const assetTypes = ['logo', 'background'];
 const assetRequests = { logo: 0, background: 0 };
+const valueSettings = ['brand', 'phone', 'location', 'backing-shade', 'backing-ornament', 'palette', 'custom-color', 'pdf-size', 'scope', 'paper', 'margin'];
+const toggleSettings = ['weeks', 'neighbors', 'observances'];
+const imageWrites = new Map();
+const storageErrors = new Set();
+let hasDraft = false;
+let restoringImages = false;
 const symbols = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = value => value.replace(/[&<>"']/g, character => symbols[character]);
 const wrapHue = value => (value + 360) % 360;
 const white = [255, 255, 255];
 const labelMeasure = document.createElement('canvas').getContext('2d');
 const labelTypeface = getComputedStyle(document.documentElement).fontFamily;
+
+function showSaveStatus() {
+  const status = get('draft-status');
+  status.hidden = !hasDraft && !storageErrors.size;
+  status.dataset.error = String(storageErrors.size > 0);
+  if (storageErrors.has('draft')) status.textContent = 'No se pudieron guardar o recuperar los ajustes en este navegador.';
+  else if (storageErrors.size) status.textContent = 'No se pudo guardar o recuperar alguna imagen en este navegador.';
+  else if (restoringImages) status.textContent = 'Recuperando imágenes guardadas…';
+  else if (imageWrites.size) status.textContent = 'Guardando imágenes…';
+  else status.textContent = 'Guardado en este navegador';
+}
+
+function saveDraft() {
+  const fields = Object.fromEntries(valueSettings.map(id => [id, get(id).value]));
+  toggleSettings.forEach(id => { fields[id] = get(id).checked; });
+  const { year, month, view, notes } = state;
+  try {
+    writeDraft({ year, month, view, pane: get('contenido').dataset.pane, fields, notes: Array.from(notes) });
+    storageErrors.delete('draft');
+    hasDraft = true;
+  } catch {
+    storageErrors.add('draft');
+  }
+  showSaveStatus();
+}
+
+function restoreDraft() {
+  let saved;
+  try {
+    saved = readDraft();
+  } catch {
+    storageErrors.add('draft');
+  }
+  if (!saved || typeof saved !== 'object') return;
+  hasDraft = true;
+  const fields = saved.fields ?? {};
+  for (const id of valueSettings) {
+    const input = get(id);
+    if (typeof fields[id] !== 'string') continue;
+    if (input instanceof HTMLSelectElement && !Array.from(input.options).some(option => option.value === fields[id])) continue;
+    input.value = fields[id];
+  }
+  toggleSettings.forEach(id => {
+    if (typeof fields[id] === 'boolean') get(id).checked = fields[id];
+  });
+  if (Number.isInteger(saved.year) && saved.year >= 1900 && saved.year <= 2199) {
+    state.year = saved.year;
+    get('year').value = saved.year;
+  }
+  if (Number.isInteger(saved.month) && saved.month >= 0 && saved.month < months.length) state.month = saved.month;
+  if (['mounted', 'base', 'leaf'].includes(saved.view)) state.view = saved.view;
+  if (saved.pane === 'edit') setMobilePane('edit');
+  if (Array.isArray(saved.notes)) {
+    for (const entry of saved.notes) {
+      if (Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string') state.notes.set(entry[0], entry[1]);
+    }
+  }
+  get('custom-field').hidden = get('palette').value !== 'custom';
+}
 
 function dayLabel(text, type, fullText = text) {
   // Keep up to two lines inside the narrowest day column, including ISO weeks.
@@ -194,22 +261,64 @@ async function loadAsset(key, file) {
     status.textContent = genericError;
     return;
   }
-  const url = URL.createObjectURL(file);
+  try {
+    const applied = await applyAsset(key, { blob: file, name: file.name }, request);
+    if (!applied) return;
+    status.textContent = 'Imagen aplicada. Se procesa en tu navegador.';
+    saveDraft();
+    void saveImage(key, { blob: file, name: file.name });
+  } catch {
+    if (request === assetRequests[key]) status.textContent = 'No se pudo leer la imagen. Prueba con otro archivo.';
+  }
+}
+
+async function applyAsset(key, { blob, name }, request) {
+  const url = URL.createObjectURL(blob);
   const image = new Image();
   image.src = url;
   try {
     await image.decode();
-    if (request !== assetRequests[key]) {
-      URL.revokeObjectURL(url);
-      return;
+    if (request === assetRequests[key]) {
+      replaceAsset(key, { url, colors: sampleColors(image), name });
+      return true;
     }
-    const colors = sampleColors(image);
-    replaceAsset(key, { url, colors, name: file.name });
-    status.textContent = 'Imagen aplicada. Se procesa en tu navegador.';
-  } catch {
+  } catch (error) {
     URL.revokeObjectURL(url);
-    if (request === assetRequests[key]) status.textContent = 'No se pudo leer la imagen. Prueba con otro archivo.';
+    throw error;
   }
+  URL.revokeObjectURL(url);
+  return false;
+}
+
+async function saveImage(key, image) {
+  const write = writeImage(key, image);
+  imageWrites.set(key, write);
+  storageErrors.delete(key);
+  showSaveStatus();
+  try {
+    await write;
+  } catch {
+    if (imageWrites.get(key) === write) storageErrors.add(key);
+  } finally {
+    if (imageWrites.get(key) === write) imageWrites.delete(key);
+    showSaveStatus();
+  }
+}
+
+async function restoreImages() {
+  restoringImages = hasDraft;
+  showSaveStatus();
+  await Promise.all(assetTypes.map(async key => {
+    const request = assetRequests[key];
+    try {
+      const saved = await readImage(key);
+      if (saved && request === assetRequests[key] && await applyAsset(key, saved, request)) hasDraft = true;
+    } catch {
+      if (hasDraft && request === assetRequests[key]) storageErrors.add(key);
+    }
+  }));
+  restoringImages = false;
+  showSaveStatus();
 }
 
 function replaceAsset(key, asset) {
@@ -370,6 +479,7 @@ function selectMonth(month) {
   if (month < 0 || month >= months.length) return;
   state.month = month;
   if (state.view === 'base') state.view = 'mounted';
+  saveDraft();
   render();
   get('announcement').textContent = `Vista previa de ${months[month]} de ${state.year}`;
 }
@@ -397,6 +507,7 @@ function saveNote(note) {
   else state.notes.delete(key);
   get('note-dialog').close();
   if (state.view === 'base') state.view = 'mounted';
+  saveDraft();
   render();
   const dayButton = get('preview').querySelector(`[data-day="${day}"]`);
   (dayButton ?? get('note-button')).focus();
@@ -469,19 +580,23 @@ get('month-picker').append(...months.map((month, index) => new Option(month, ind
 get('month-picker').addEventListener('change', event => selectMonth(Number(event.target.value)));
 
 const mobilePaneButtons = [...document.querySelectorAll('.mobile-nav [data-pane]')];
+function setMobilePane(pane) {
+  get('contenido').dataset.pane = pane;
+  mobilePaneButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pane === pane)));
+}
 mobilePaneButtons.forEach(button => {
   button.addEventListener('click', () => {
     const pane = button.dataset.pane;
     if (get('contenido').dataset.pane === pane) return;
-    get('contenido').dataset.pane = pane;
-    mobilePaneButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    setMobilePane(pane);
+    saveDraft();
     window.scrollTo(0, 0);
     get(pane === 'edit' ? 'edit-title' : 'preview-title').focus({ preventScroll: true });
   });
 });
 mobileLayout.addEventListener('change', render);
 
-for (const key of ['logo', 'background']) {
+for (const key of assetTypes) {
   get(key).addEventListener('change', event => {
     const [file] = event.target.files;
     if (file) void loadAsset(key, file);
@@ -490,6 +605,8 @@ for (const key of ['logo', 'background']) {
   get(`remove-${key}`).addEventListener('click', () => {
     assetRequests[key]++;
     replaceAsset(key, undefined);
+    saveDraft();
+    void saveImage(key, undefined);
     get('image-message').textContent = 'Imagen quitada.';
     get(key).focus();
   });
@@ -511,6 +628,7 @@ get('palette').addEventListener('change', event => {
 get('year').addEventListener('input', event => {
   if (!event.target.validity.valid) return;
   state.year = event.target.valueAsNumber;
+  saveDraft();
   render();
 });
 get('year').addEventListener('blur', event => {
@@ -527,6 +645,7 @@ get('next').addEventListener('click', () => {
 document.querySelectorAll('.view-options [data-view]').forEach(button => {
   button.addEventListener('click', () => {
     state.view = button.dataset.view;
+    saveDraft();
     render();
   });
 });
@@ -546,7 +665,8 @@ document.querySelectorAll('.dismiss').forEach(button => {
 });
 
 get('pdf-size').append(...sizes.map(size => new Option(`${size.name} · ${size.scale * 100} %`, size.id)));
-function openPdfDialog() {
+async function openPdfDialog() {
+  await restoredImages;
   showPrintPlan();
   get('pdf-status').hidden = true;
   get('print-dialog').showModal();
@@ -559,6 +679,10 @@ get('pdf-size').addEventListener('change', () => {
   render();
   showPrintPlan();
 });
+for (const id of [...valueSettings, ...toggleSettings]) {
+  const input = get(id);
+  input.addEventListener(input instanceof HTMLSelectElement ? 'change' : 'input', saveDraft);
+}
 
 let exporting = false;
 get('print-dialog').addEventListener('cancel', event => {
@@ -593,4 +717,6 @@ get('print-form').addEventListener('submit', async event => {
   }
 });
 document.body.classList.add('editor-ready');
+restoreDraft();
 render();
+const restoredImages = restoreImages();

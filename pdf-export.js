@@ -55,12 +55,28 @@ async function capture(host, markup, { width, height }) {
   const size = { width: width * pixelsPerMillimeter, height: height * pixelsPerMillimeter };
   Object.assign(piece.style, { width: `${size.width}px`, height: `${size.height}px` });
   await Promise.all([...piece.querySelectorAll('img')].map(image => image.decode()));
+  const background = piece.querySelector('.base-bg');
+  const backgroundColor = background && getComputedStyle(piece).backgroundColor;
+  if (background) {
+    // Keep the full-bleed photo independent of the SVG snapshot's layer handling.
+    background.remove();
+    piece.style.backgroundColor = 'transparent';
+  }
   const canvas = await window.htmlToImage.toCanvas(piece, {
     ...size,
     pixelRatio: resolution / 96,
     skipFonts: true,
-    backgroundColor: '#fff',
   });
+  if (background) {
+    const factor = Math.max(canvas.width / background.naturalWidth, canvas.height / background.naturalHeight);
+    const drawWidth = background.naturalWidth * factor;
+    const drawHeight = background.naturalHeight * factor;
+    const context = canvas.getContext('2d');
+    context.globalCompositeOperation = 'destination-over';
+    context.drawImage(background, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
+    context.fillStyle = backgroundColor;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
   const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   canvas.width = 1;
   canvas.height = 1;

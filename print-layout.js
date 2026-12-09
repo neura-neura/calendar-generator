@@ -1,11 +1,11 @@
-export const baseSize = { width: 90, height: 120 };
-export const leafSize = { width: 70, height: 65, top: 48, staple: 5 };
+export const baseSize = { width: 90, height: 120, holeTop: 5 };
+export const leafSize = { width: 70, height: 65, top: 52, staple: 5 };
+// Keep the existing IDs so saved projects retain the same physical dimensions.
 export const sizes = [
-  { id: 'chico', name: 'Chico', scale: 1 },
-  { id: 'mediano', name: 'Mediano', scale: 1.25 },
-  { id: 'grande', name: 'Grande', scale: 1.5 },
-  { id: 'extra-grande', name: 'Extra grande', scale: 1.75 },
-  { id: 'gigante', name: 'Gigante', scale: 2 },
+  { id: 'mediano', name: 'Chico', scale: 1.25 },
+  { id: 'grande', name: 'Mediano', scale: 1.5 },
+  { id: 'extra-grande', name: 'Grande', scale: 1.75 },
+  { id: 'gigante', name: 'Extra grande', scale: 2 },
 ];
 
 const paperSizes = { letter: [215.9, 279.4], a4: [210, 297] };

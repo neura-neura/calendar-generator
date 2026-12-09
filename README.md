@@ -1,6 +1,6 @@
 # Taller Calendario
 
-Editor estático en español para un minicalendario físico. En tamaño chico, la base vertical mide 90 × 120 mm y cada hoja desprendible mide 70 × 65 mm. Los cinco tamaños escalan la base y las hojas juntas. El logotipo, el fondo y los datos opcionales se aplican a la base. La paleta de las hojas se puede derivar del logotipo, del fondo o de ambos.
+Editor estático en español para un minicalendario físico. En tamaño chico, la base vertical mide 112.5 × 150 mm y cada hoja desprendible mide 87.5 × 81.25 mm. Los cuatro tamaños escalan la base y las hojas juntas. El logotipo, el fondo y los datos opcionales se aplican a la base. La paleta de las hojas se puede derivar del logotipo, del fondo o de ambos.
 
 ## Vista local
 
@@ -16,9 +16,9 @@ Las fechas cívicas corresponden al día conmemorativo. [Calendario Cívico de M
 
 1. Compara las vistas Montado, Base y Hoja mensual. En **Acabado de la base** puedes elegir el degradado y los adornos laterales. Cada ajuste se aplica también al PDF. El editor guarda los ajustes y notas en `localStorage`, y las imágenes en `IndexedDB`. El diseño se recupera al volver a abrir el sitio en el mismo navegador y perfil.
 2. Abre **Descargar PDF** y elige el tamaño, las piezas, el papel Carta o A4 y el margen. El menú muestra las medidas finales y la cantidad de páginas. Para imprimir el archivo, selecciona **Tamaño real (100 %)**. La regla de 5 cm incluida en el PDF permite comprobar la escala.
-3. Imprime la base en cartulina y las hojas mensuales en papel común. Recorta por las marcas. Si quieres facilitar el desprendimiento, microperfora cada hoja por la línea punteada antes de apilarla.
-4. Coloca enero arriba, alinea el taco con el recuadro de la base y grapa en la marca central de la franja superior.
+3. Imprime la base en cartulina y las hojas mensuales en papel común. Recorta por las marcas exteriores y perfora el punto superior de la base para colgarla. Si quieres facilitar el desprendimiento, microperfora cada hoja por la línea punteada antes de apilarla.
+4. Coloca enero arriba, centra el taco sobre el recuadro punteado de la base y grapa en la marca de la franja superior.
 
-La base gigante cabe en Carta con los tres márgenes y en A4 con 10 o 12 mm. Sus piezas mantienen el tamaño seleccionado en el archivo, incluida la base con el fondo.
+La base extra grande cabe en Carta con los tres márgenes y en A4 con 10 o 12 mm. Sus piezas mantienen el tamaño seleccionado en el archivo, incluida la base con el fondo.
 
 Las dimensiones y la distribución del papel están en `print-layout.js`, los colores en `calendar.js` y las fechas en `observances.js`. El navegador genera el PDF en `pdf-export.js` con jsPDF y html-to-image, cuyas licencias están en `vendor/`. GitHub Pages publica los archivos estáticos desde la raíz de `main`.

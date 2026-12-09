@@ -1,3 +1,5 @@
+import { buildObservances } from './observances.js';
+
 const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -199,11 +201,20 @@ function replaceAsset(key, asset) {
   if (previous) URL.revokeObjectURL(previous.url);
 }
 
+function observancesFor(year) {
+  return get('observances').checked ? buildObservances(year, state.year === 2027 && get('chile-observances').checked) : {};
+}
+
 function miniCalendar(year, month) {
   const data = monthData(year, month);
   const title = `${months[data.month]} ${data.year}`;
+  const observances = observancesFor(data.year);
   const header = weekdays.map((day, index) => `<th scope="col" aria-label="${fullWeekdays[index]}">${day[0]}</th>`).join('');
-  const rows = data.rows.map(row => '<tr>' + row.map(day => `<td>${day >= 1 && day <= data.days ? day : ''}</td>`).join('') + '</tr>').join('');
+  const rows = data.rows.map(row => '<tr>' + row.map(day => {
+    if (day < 1 || day > data.days) return '<td></td>';
+    const event = observances[`${data.month + 1}-${day}`];
+    return `<td${event ? ` class="observed" title="${escapeHtml(event[0])}"` : ''}>${day}</td>`;
+  }).join('') + '</tr>').join('');
   return `<div class="mini"><strong>${months[data.month].slice(0, 3)} ${data.year}</strong><table aria-label="${title}"><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -240,6 +251,7 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
   const title = `${months[month]} ${year}`;
   const showWeeks = get('weeks').checked;
   const neighbors = get('neighbors').checked;
+  const observances = observancesFor(year);
   const headings = weekdays.map((day, index) => `<th scope="col" aria-label="${fullWeekdays[index]}">${day}</th>`).join('');
 
   const rows = data.rows.map(row => {
@@ -247,10 +259,15 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
     const cells = row.map((day, column) => {
       if (day < 1 || day > data.days) return '<td class="outside"></td>';
       const note = escapeHtml(state.notes.get(noteKey(month, day)) ?? '');
-      const classes = [column >= 5 ? 'weekend' : '', note ? 'special' : ''].join(' ');
-      const content = `<span class="day-number">${day}</span>${note ? `<span class="day-note">${note}</span>` : ''}`;
+      const event = observances[`${month + 1}-${day}`];
+      const eventLabel = event ? escapeHtml(event[0]) : '';
+      const content = `<span class="day-number">${day}</span>${event
+        ? `<span class="day-note observance" title="${eventLabel}">${escapeHtml(event[1] ?? event[0])}</span>` : ''}${note
+        ? `<span class="day-note personal">${note}</span>` : ''}`;
+      const classes = [column >= 5 ? 'weekend' : '', note || event ? 'special' : '', note && event ? 'has-both' : ''].join(' ');
+      const label = [`${day} de ${months[month].toLowerCase()}`, eventLabel, note].filter(Boolean).join(', ');
       return `<td class="${classes}">${interactive
-        ? `<button class="day-content" type="button" data-day="${day}" aria-label="${day} de ${months[month].toLowerCase()}${note ? ', ' + note : ''}">${content}</button>`
+        ? `<button class="day-content" type="button" data-day="${day}" aria-label="${label}">${content}</button>`
         : `<div class="day-content">${content}</div>`}</td>`;
     }).join('');
     return `<tr>${week}${cells}</tr>`;
@@ -274,6 +291,7 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
 
 function render() {
   const { month, year, view } = state;
+  get('chile-option').hidden = year !== 2027 || !get('observances').checked;
   const palette = paletteFor(view === 'base' ? 0 : month);
   const leaf = view === 'base' ? '' : monthSheet(month, true, palette);
   get('preview').innerHTML = view === 'leaf' ? leaf : backing(leaf);
@@ -300,7 +318,7 @@ function selectMonth(month) {
 
 function openNote(day = 1) {
   const { days } = monthData(state.year, state.month);
-  get('note-title').textContent = `Fecha especial · ${months[state.month]}`;
+  get('note-title').textContent = `Nota personalizada · ${months[state.month]}`;
   get('note-day').replaceChildren(...Array.from({ length: days }, (_, i) => new Option(i + 1, i + 1)));
   get('note-day').value = day;
   showNote();
@@ -337,10 +355,28 @@ function printPage(title, instructions, pieces, columns, nextStep) {
   </section>`;
 }
 
-function preparePrint() {
+function printPlan() {
   const [width, height] = paperSizes[get('paper').value];
   const margin = Number(get('margin').value);
   const scope = get('scope').value;
+  // Reserve 4 mm for the side guides and 36 mm for the header, footer and guides.
+  const columns = Math.floor((width - 2 * margin - 4 + pieceGap) / (leafSize.width + pieceGap));
+  const rows = Math.floor((height - 2 * margin - 36 + pieceGap) / (leafSize.height + pieceGap));
+  const included = scope === 'base' ? [] : scope === 'month' ? [state.month] : months.map((_, index) => index);
+  return { width, height, margin, columns, capacity: columns * rows, included, printBase: scope === 'kit' || scope === 'base' };
+}
+
+function showPrintPlan() {
+  const { included, capacity, printBase } = printPlan();
+  const pieces = [];
+  if (printBase) pieces.push('1 página para la base de 9 × 12 cm');
+  if (included.length === 1) pieces.push('1 página para la hoja de 7 × 6.5 cm');
+  if (included.length > 1) pieces.push(`${Math.ceil(included.length / capacity)} páginas para los meses, hasta ${capacity} por página`);
+  get('print-summary').textContent = `${pieces.join(' y ')}.`;
+}
+
+function preparePrint() {
+  const { width, height, margin, columns, capacity, included, printBase } = printPlan();
   const pageStyle = get('print-style') ?? Object.assign(document.createElement('style'), { id: 'print-style' });
   pageStyle.textContent = `@page { size: ${width}mm ${height}mm; margin: ${margin}mm; }`;
   if (!pageStyle.isConnected) document.head.append(pageStyle);
@@ -349,23 +385,16 @@ function preparePrint() {
   pages.style.setProperty('--piece-gap', `${pieceGap}mm`);
 
   const sheets = [];
-  if (scope === 'kit' || scope === 'base') {
+  if (printBase) {
     sheets.push(printPage('Base · 9 × 12 cm', 'Imprime esta página en cartulina.', [backing()], 1,
       'Recorta por las marcas y alinea el taco con el recuadro.'));
   }
-  if (scope !== 'base') {
-    // Reserve 4 mm for the side guides and 36 mm for the header, footer and guides.
-    const columns = Math.floor((width - 2 * margin - 4 + pieceGap) / (leafSize.width + pieceGap));
-    const rows = Math.floor((height - 2 * margin - 36 + pieceGap) / (leafSize.height + pieceGap));
-    const capacity = columns * rows;
-    const included = scope === 'month' ? [state.month] : months.map((_, index) => index);
-    for (let start = 0; start < included.length; start += capacity) {
-      const batch = included.slice(start, start + capacity);
-      const range = batch.length === 1 ? months[batch[0]] : `${months[batch[0]]} a ${months[batch.at(-1)].toLowerCase()}`;
-      sheets.push(printPage(`${range} · ${state.year}`, 'Hojas de 7 × 6.5 cm. Imprime en papel común.',
-        batch.map(month => monthSheet(month, false)), Math.min(columns, batch.length),
-        'Recorta, ordena y grapa en la marca. La línea punteada sirve de guía para el desprendimiento.'));
-    }
+  for (let start = 0; start < included.length; start += capacity) {
+    const batch = included.slice(start, start + capacity);
+    const range = batch.length === 1 ? months[batch[0]] : `${months[batch[0]]} a ${months[batch.at(-1)].toLowerCase()}`;
+    sheets.push(printPage(`${range} · ${state.year}`, 'Hojas de 7 × 6.5 cm. Imprime en papel común.',
+      batch.map(month => monthSheet(month, false)), Math.min(columns, batch.length),
+      'Recorta, ordena y grapa en la marca. La línea punteada sirve de guía para el desprendimiento.'));
   }
   pages.innerHTML = sheets.join('');
 }
@@ -405,7 +434,7 @@ for (const key of ['logo', 'background']) {
   });
 }
 
-for (const id of ['brand', 'phone', 'location', 'custom-color', 'weeks', 'neighbors']) {
+for (const id of ['brand', 'phone', 'location', 'custom-color', 'weeks', 'neighbors', 'observances', 'chile-observances']) {
   get(id).addEventListener('input', render);
 }
 get('palette').addEventListener('change', event => {
@@ -449,7 +478,11 @@ document.querySelectorAll('.dismiss').forEach(button => {
   button.addEventListener('click', () => button.closest('dialog').close());
 });
 
-get('export').addEventListener('click', () => get('print-dialog').showModal());
+get('export').addEventListener('click', () => {
+  showPrintPlan();
+  get('print-dialog').showModal();
+});
+for (const id of ['scope', 'paper', 'margin']) get(id).addEventListener('change', showPrintPlan);
 get('print-form').addEventListener('submit', async event => {
   event.preventDefault();
   get('print-dialog').close();

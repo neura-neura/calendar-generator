@@ -70,6 +70,9 @@
           </div>
           <label class="field custom-color" id="custom-field" hidden>Color base <input type="color" id="custom-color" value="#6046b7"></label>
           <label class="field">Año <input id="year" type="number" value="2027" min="1900" max="2199" required></label>
+          <label class="check observance-toggle"><input type="checkbox" role="switch" id="observances" checked aria-describedby="observance-hint"> Incluir fechas especiales</label>
+          <p class="hint" id="observance-hint">Muestra Navidad, Día de Muertos y otras conmemoraciones.</p>
+          <label class="check chile-option" id="chile-option"><input type="checkbox" id="chile-observances" checked> Añadir fechas de Chile del ejemplo de 2027</label>
           <details class="disclosure">
             <summary><span data-icon="settings"></span> Opciones del calendario</summary>
             <div class="detail-fields">
@@ -100,7 +103,7 @@
           <nav id="months" class="months" aria-label="Meses"></nav>
           <div class="preview-footer">
             <span class="hint">Base de <strong>9 × 12 cm</strong> · Hojas de <strong>7 × 6.5 cm</strong></span>
-            <button type="button" class="button quiet" id="note-button"><span data-icon="edit"></span> Añadir fecha especial</button>
+            <button type="button" class="button quiet" id="note-button"><span data-icon="edit"></span> Añadir nota personalizada</button>
           </div>
         </div>
       </section>
@@ -108,7 +111,7 @@
     <section class="assembly" aria-labelledby="assembly-title">
       <h2 id="assembly-title">Cómo armarlo</h2>
       <ol>
-        <li><strong>Imprime y recorta.</strong> Usa cartulina para la base y papel común para las hojas mensuales. Sigue las marcas de corte.</li>
+        <li><strong>Imprime y recorta.</strong> El fondo ocupa toda la base de 9 × 12 cm y se recorta junto con ella. Imprime la base en cartulina y las hojas mensuales en papel común.</li>
         <li><strong>Centra y grapa.</strong> Apila los meses con enero al frente y alinea el taco con el recuadro de la base. Grapa al centro de la franja superior.</li>
         <li><strong>Retira cada mes.</strong> Si quieres un desprendimiento más limpio, microperfora cada hoja por la línea punteada antes de grapar.</li>
       </ol>
@@ -124,6 +127,7 @@
         <label class="field">Papel de impresión <select id="paper"><option value="letter">Carta vertical</option><option value="a4">A4 vertical</option></select></label>
         <label class="field">Margen mínimo <select id="margin"><option value="10">10 mm</option><option value="12" selected>12 mm</option><option value="15">15 mm</option></select></label>
       </div>
+      <p class="dialog-summary" id="print-summary" aria-live="polite"></p>
       <p class="dialog-help">El papel es solo el soporte de impresión. Las piezas conservan su tamaño final. Elige «Guardar como PDF» o tu impresora, usa <strong>escala del 100 %</strong>, activa los gráficos de fondo y desactiva encabezados y pies de página. Comprueba la escala con la regla de 5 cm.</p>
       <div class="dialog-actions"><button type="button" class="button dismiss">Volver</button><button class="button primary" type="submit"><span data-icon="printer"></span> Imprimir diseño</button></div>
     </form>
@@ -131,7 +135,7 @@
 
   <dialog id="note-dialog" aria-labelledby="note-title">
     <form id="note-form">
-      <div class="dialog-heading"><h2 id="note-title">Fecha especial</h2><button type="button" class="button icon-button dismiss" aria-label="Cerrar">×</button></div>
+      <div class="dialog-heading"><h2 id="note-title">Nota personalizada</h2><button type="button" class="button icon-button dismiss" aria-label="Cerrar">×</button></div>
       <label class="field">Día <select id="note-day"></select></label>
       <label class="field">Nota <input id="note-text" type="text" maxlength="24" placeholder="Ej. Aniversario" aria-describedby="note-hint"></label>
       <p id="note-hint" class="hint">Hasta 24 caracteres para que se lea en la hoja mini.</p>

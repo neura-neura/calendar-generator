@@ -20,6 +20,7 @@ const paths = {
   download: '<path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  eye: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
   contact: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M5.5 16c.6-3 6.4-3 7 0M15 10h3m-3 4h3"/>',
   palette: '<path d="M12 3a9 9 0 1 0 0 18h1.4a1.7 1.7 0 0 0 1.3-2.8c-.9-1.1 0-2.7 1.4-2.7H18c2.6 0 3.1-2 3-3.5a9 9 0 0 0-9-9Z"/><path d="M7.5 12h.01m2-4h.01m4 0h.01m3 3h.01" stroke-width="3"/>',
   settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="8" cy="18" r="2" fill="white"/>',
@@ -34,6 +35,7 @@ function icon(name) {
 }
 
 const get = id => document.getElementById(id);
+const mobileLayout = window.matchMedia('(max-width: 860px), (max-width: 960px) and (pointer: coarse)');
 const selectedSize = () => sizes.find(size => size.id === get('pdf-size').value);
 const state = { month: 0, year: 2027, view: 'mounted', assets: {}, notes: new Map() };
 const assetRequests = { logo: 0, background: 0 };
@@ -345,12 +347,14 @@ function render() {
   const { scale } = selectedSize();
   const baseLabel = sizeLabel(scaledSize(baseSize, scale));
   const palette = paletteFor(view === 'base' ? 0 : month);
-  const leaf = view === 'base' ? '' : monthSheet(month, true, palette);
+  const leaf = view === 'base' ? '' : monthSheet(month, !mobileLayout.matches, palette);
   get('preview').innerHTML = view === 'leaf' ? leaf : backing(leaf);
+  get('stage').dataset.view = view;
+  get('month-picker').value = month;
   get('preview-meta').textContent = view === 'base' ? `Base ${year} · ${baseLabel}` : `${months[month]} ${year}`;
   get('preview-base-size').textContent = baseLabel;
   get('preview-leaf-size').textContent = sizeLabel(scaledSize(leafSize, scale));
-  document.querySelectorAll('[data-view]').forEach(button => {
+  document.querySelectorAll('.view-options [data-view]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.view === view));
   });
   get('swatches').innerHTML = palette.colors.map(color => `<span style="background:${hex(color)}" title="${hex(color)}"></span>`).join('');
@@ -377,7 +381,7 @@ function openNote(day = 1) {
   get('note-day').value = day;
   showNote();
   get('note-dialog').showModal();
-  get('note-text').focus();
+  get(mobileLayout.matches ? 'note-day' : 'note-text').focus();
 }
 
 function showNote() {
@@ -394,7 +398,8 @@ function saveNote(note) {
   get('note-dialog').close();
   if (state.view === 'base') state.view = 'mounted';
   render();
-  get('preview').querySelector(`[data-day="${day}"]`).focus();
+  const dayButton = get('preview').querySelector(`[data-day="${day}"]`);
+  (dayButton ?? get('note-button')).focus();
   get('announcement').textContent = note ? 'Nota guardada' : 'Nota eliminada';
 }
 
@@ -460,6 +465,21 @@ get('months').append(...months.map((month, index) => {
   button.addEventListener('click', () => selectMonth(index));
   return button;
 }));
+get('month-picker').append(...months.map((month, index) => new Option(month, index)));
+get('month-picker').addEventListener('change', event => selectMonth(Number(event.target.value)));
+
+const mobilePaneButtons = [...document.querySelectorAll('.mobile-nav [data-pane]')];
+mobilePaneButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    const pane = button.dataset.pane;
+    if (get('contenido').dataset.pane === pane) return;
+    get('contenido').dataset.pane = pane;
+    mobilePaneButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    window.scrollTo(0, 0);
+    get(pane === 'edit' ? 'edit-title' : 'preview-title').focus({ preventScroll: true });
+  });
+});
+mobileLayout.addEventListener('change', render);
 
 for (const key of ['logo', 'background']) {
   get(key).addEventListener('change', event => {
@@ -504,7 +524,7 @@ get('next').addEventListener('click', () => {
   selectMonth(state.month + 1);
   if (state.month === 11) get('previous').focus();
 });
-document.querySelectorAll('[data-view]').forEach(button => {
+document.querySelectorAll('.view-options [data-view]').forEach(button => {
   button.addEventListener('click', () => {
     state.view = button.dataset.view;
     render();
@@ -526,11 +546,14 @@ document.querySelectorAll('.dismiss').forEach(button => {
 });
 
 get('pdf-size').append(...sizes.map(size => new Option(`${size.name} · ${size.scale * 100} %`, size.id)));
-get('export').addEventListener('click', () => {
+function openPdfDialog() {
   showPrintPlan();
   get('pdf-status').hidden = true;
   get('print-dialog').showModal();
-});
+  if (mobileLayout.matches) get('pdf-size').focus();
+}
+get('export').addEventListener('click', openPdfDialog);
+get('mobile-export').addEventListener('click', openPdfDialog);
 for (const id of ['scope', 'paper', 'margin']) get(id).addEventListener('change', showPrintPlan);
 get('pdf-size').addEventListener('change', () => {
   render();
@@ -569,4 +592,5 @@ get('print-form').addEventListener('submit', async event => {
     showPrintPlan();
   }
 });
+document.body.classList.add('editor-ready');
 render();

@@ -2,14 +2,14 @@
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Diseña calendarios con tu marca y prepara hojas listas para imprimir.">
   <title>Taller Calendario</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="./calendar.js" type="module"></script>
 </head>
 <body>
-  <a class="skip" href="#vista">Saltar a la vista previa</a>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
   <header class="mast">
     <div class="mast-inner">
       <div class="identity"><span class="app-icon" data-icon="calendar"></span><span>Taller <strong>Calendario</strong></span></div>
@@ -17,16 +17,22 @@
     </div>
   </header>
 
-  <main class="workspace">
+  <nav class="mobile-nav" aria-label="Herramientas del calendario">
+    <button type="button" data-pane="preview" aria-controls="vista" aria-pressed="true"><span data-icon="eye"></span> Vista previa</button>
+    <button type="button" data-pane="edit" aria-controls="ajustes" aria-pressed="false"><span data-icon="settings"></span> Personalizar</button>
+    <button type="button" id="mobile-export"><span data-icon="download"></span> Descargar PDF</button>
+  </nav>
+
+  <main class="workspace" id="contenido" tabindex="-1" data-pane="preview">
     <div class="intro">
       <h1>Minicalendarios personalizados</h1>
       <p>Diseña una base con tu marca y un taco de 12 meses para recortar, grapar y arrancar.</p>
     </div>
 
     <div class="layout">
-      <aside class="settings" aria-label="Configuración del calendario">
+      <aside id="ajustes" class="settings" aria-label="Configuración del calendario">
         <section class="panel">
-          <div class="panel-title"><span class="section-icon" data-icon="image"></span><h2>Identidad visual</h2></div>
+          <div class="panel-title"><span class="section-icon" data-icon="image"></span><h2 id="edit-title" tabindex="-1">Identidad visual</h2></div>
           <div class="uploads">
             <div class="upload">
               <input type="file" id="logo" accept="image/png,image/jpeg,image/webp" aria-describedby="logo-status">
@@ -92,7 +98,7 @@
             <span class="hint" id="palette-description"></span>
           </div>
           <label class="field custom-color" id="custom-field" hidden>Color base <input type="color" id="custom-color" value="#6046b7"></label>
-          <label class="field">Año <input id="year" type="number" value="2027" min="1900" max="2199" required></label>
+          <label class="field">Año <input id="year" type="number" inputmode="numeric" value="2027" min="1900" max="2199" required></label>
           <label class="check observance-toggle"><input type="checkbox" role="switch" id="observances" checked aria-describedby="observance-hint"> Incluir fechas especiales</label>
           <p class="hint" id="observance-hint">Muestra las celebraciones y conmemoraciones del calendario mexicano.</p>
           <details class="disclosure">
@@ -107,9 +113,10 @@
 
       <section id="vista" class="studio" aria-labelledby="preview-title">
         <div class="studio-toolbar">
-          <div><h2 id="preview-title">Vista previa</h2><p id="preview-meta"></p></div>
+          <div class="studio-caption"><h2 id="preview-title" tabindex="-1">Vista previa</h2><p id="preview-meta"></p></div>
           <div class="transport">
             <button class="button icon-button" type="button" id="previous" aria-label="Mes anterior"><span data-icon="left"></span></button>
+            <div class="field month-picker"><label class="sr-only" for="month-picker">Mes en vista previa</label><select id="month-picker"></select></div>
             <button class="button icon-button" type="button" id="next" aria-label="Mes siguiente"><span data-icon="right"></span></button>
           </div>
         </div>

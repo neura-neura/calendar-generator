@@ -8,9 +8,9 @@ Con Python instalado, ejecuta `python -m http.server 8000` desde la raíz y abre
 
 ## Fechas especiales
 
-El interruptor **Incluir fechas especiales** muestra u oculta las conmemoraciones en la vista previa y en PDF. Las notas personalizadas se conservan al cambiarlo. Las fechas de Semana Santa se calculan para el año elegido. En 2027, una casilla adicional controla las fechas chilenas de la referencia.
+El interruptor **Incluir fechas especiales** muestra u oculta las celebraciones y conmemoraciones del calendario mexicano en la vista previa y en PDF. Las notas personalizadas se conservan al cambiarlo. Las fechas de Semana Santa se calculan para el año elegido.
 
-La selección usa las fechas conmemorativas mexicanas y las fechas chilenas de la referencia de 2027. [Calendario Cívico de México](https://fomentocivico.segob.gob.mx/es/FomentoCivico/Calendario_Civico) · [Calendario escolar de Atacama 2027](https://www.comunidadescolar.cl/wp-content/uploads/2026/11/III_-Atacama_vf.pdf#page=15)
+Las fechas cívicas corresponden al día conmemorativo. [Calendario Cívico de México](https://fomentocivico.segob.gob.mx/es/FomentoCivico/Calendario_Civico) · [Efemérides del INEHRM](https://www.inehrm.gob.mx/es/inehrm/Efemerides) · [Día de la Niña y el Niño](https://www.gob.mx/conapo/articulos/dia-de-la-nina-y-el-nino-363531?idiom=es)
 
 ## Impresión y montaje
 

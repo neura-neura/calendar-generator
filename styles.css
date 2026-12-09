@@ -118,8 +118,6 @@ h1, h2 { text-wrap: balance; }
 }
 .observance-toggle input:checked { background: var(--primary); border-color: var(--primary); }
 .observance-toggle input:checked::before { background: white; transform: translateX(14px); }
-.chile-option { align-items: flex-start; margin-top: 6px; color: var(--muted); }
-.chile-option input { flex: none; }
 .swatch-line { display: flex; align-items: center; gap: 9px; min-height: 48px; }
 .swatches { display: flex; gap: 3px; }
 .swatches span { display: block; width: 19px; height: 19px; border-radius: 50%; border: 1px solid #0002; }

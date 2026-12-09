@@ -202,7 +202,7 @@ function replaceAsset(key, asset) {
 }
 
 function observancesFor(year) {
-  return get('observances').checked ? buildObservances(year, state.year === 2027 && get('chile-observances').checked) : {};
+  return get('observances').checked ? buildObservances(year) : {};
 }
 
 function miniCalendar(year, month) {
@@ -291,7 +291,6 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
 
 function render() {
   const { month, year, view } = state;
-  get('chile-option').hidden = year !== 2027 || !get('observances').checked;
   const palette = paletteFor(view === 'base' ? 0 : month);
   const leaf = view === 'base' ? '' : monthSheet(month, true, palette);
   get('preview').innerHTML = view === 'leaf' ? leaf : backing(leaf);
@@ -434,7 +433,7 @@ for (const key of ['logo', 'background']) {
   });
 }
 
-for (const id of ['brand', 'phone', 'location', 'custom-color', 'weeks', 'neighbors', 'observances', 'chile-observances']) {
+for (const id of ['brand', 'phone', 'location', 'custom-color', 'weeks', 'neighbors', 'observances']) {
   get(id).addEventListener('input', render);
 }
 get('palette').addEventListener('change', event => {

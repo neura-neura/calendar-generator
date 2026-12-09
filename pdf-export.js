@@ -1,0 +1,112 @@
+const vendorPath = path => new URL(`./vendor/${path}`, import.meta.url).href;
+const pixelsPerMillimeter = 96 / 25.4;
+const resolution = 300;
+let libraries;
+
+function loadScript(file) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = vendorPath(file);
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error(`No se pudo cargar ${file}`));
+    };
+    document.head.append(script);
+  });
+}
+
+function loadLibraries() {
+  libraries ??= Promise.all([
+    window.jspdf?.jsPDF || loadScript('jspdf-4.2.1.js'),
+    window.htmlToImage?.toCanvas || loadScript('html-to-image-1.11.13.js'),
+  ]).catch(error => {
+    libraries = undefined;
+    throw error;
+  });
+  return libraries;
+}
+
+function marks(pdf, { x, y, width, height }) {
+  const length = 1.6;
+  for (const [horizontal, directionX] of [[x, -1], [x + width, 1]]) {
+    for (const [vertical, directionY] of [[y, -1], [y + height, 1]]) {
+      pdf.line(horizontal, vertical, horizontal + length * directionX, vertical);
+      pdf.line(horizontal, vertical, horizontal, vertical + length * directionY);
+    }
+  }
+}
+
+function heading(pdf, page, margin, title) {
+  const end = page.width - margin - .2;
+  const start = end - 50;
+  const y = margin + .25;
+  pdf.setDrawColor(32).setTextColor(32).setLineWidth(.16);
+  pdf.setFont('helvetica', 'bold').setFontSize(8).text(title, margin + .2, y + 3.2);
+  pdf.line(start, y, end, y);
+  pdf.line(start, y, start, y + 2.4);
+  pdf.line(end, y, end, y + 2.4);
+  pdf.setFont('helvetica', 'normal').setFontSize(7).text('5 cm · Tamaño real (100 %)', (start + end) / 2, y + 3.2, { align: 'center' });
+}
+
+async function capture(host, markup, { width, height }) {
+  host.innerHTML = markup;
+  const piece = host.firstElementChild;
+  const size = { width: width * pixelsPerMillimeter, height: height * pixelsPerMillimeter };
+  Object.assign(piece.style, { width: `${size.width}px`, height: `${size.height}px` });
+  await Promise.all([...piece.querySelectorAll('img')].map(image => image.decode()));
+  const canvas = await window.htmlToImage.toCanvas(piece, {
+    ...size,
+    pixelRatio: resolution / 96,
+    skipFonts: true,
+    backgroundColor: '#fff',
+  });
+  const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  canvas.width = 1;
+  canvas.height = 1;
+  if (!png) throw new Error('No se pudo convertir la pieza en una imagen.');
+  return new Uint8Array(await png.arrayBuffer());
+}
+
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export async function downloadPdf(pages, margin, filename, updateProgress) {
+  await loadLibraries();
+  const { jsPDF } = window.jspdf;
+  const format = page => [page.width, page.height];
+  const orientation = page => page.width > page.height ? 'landscape' : 'portrait';
+  const pdf = new jsPDF({ unit: 'mm', format: format(pages[0]), orientation: orientation(pages[0]), compress: true });
+  pdf.setProperties({ title: filename.replace(/\.pdf$/, '') });
+  pdf.viewerPreferences({ PrintScaling: 'None' });
+
+  const host = document.createElement('div');
+  host.className = 'pdf-capture';
+  host.setAttribute('aria-hidden', 'true');
+  document.body.append(host);
+  const pieceCount = pages.reduce((total, page) => total + page.placements.length, 0);
+  let done = 0;
+  try {
+    for (const [index, page] of pages.entries()) {
+      if (index) pdf.addPage(format(page), orientation(page));
+      heading(pdf, page, margin, page.title);
+      for (const placement of page.placements) {
+        updateProgress(++done, pieceCount);
+        const png = await capture(host, placement.markup, placement);
+        pdf.addImage(png, 'PNG', placement.x, placement.y, placement.width, placement.height, undefined, 'FAST');
+        marks(pdf, placement);
+      }
+    }
+    download(pdf.output('blob'), filename);
+  } finally {
+    host.remove();
+  }
+}

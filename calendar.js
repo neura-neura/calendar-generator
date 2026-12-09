@@ -1,4 +1,6 @@
 import { buildObservances } from './observances.js';
+import { baseSize, leafSize, sizes, scaledSize, sizeLabel, planPdf } from './print-layout.js';
+import { downloadPdf } from './pdf-export.js';
 
 const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -13,10 +15,6 @@ const designs = [
   { hue: 18, offset: -41 }, { hue: 286, offset: 49 }, { hue: 349, offset: 42 },
 ];
 
-// Finished dimensions in millimeters. Preview and print share these proportions.
-const baseSize = { width: 90, height: 120 };
-const leafSize = { width: 70, height: 65, top: 48, staple: 5 };
-
 const paths = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h1m3 0h1m3 0h1"/>',
   download: '<path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/>',
@@ -27,7 +25,6 @@ const paths = {
   settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="8" cy="18" r="2" fill="white"/>',
   left: '<path d="m14 6-6 6 6 6"/>',
   right: '<path d="m10 6 6 6-6 6"/>',
-  printer: '<path d="M6 9V3h12v6M6 17H3V9h18v8h-3"/><path d="M6 14h12v7H6zm11-2h1"/>',
   edit: '<path d="m13 6 5 5M5 19l4-.7L20 7l-4-4L5 14l-.7 5ZM12 20h8"/>',
   phone: '<path d="M5 3h4l2 5-3 2a13 13 0 0 0 6 6l2-3 5 2v4c0 4-8 2-13-3S1 3 5 3Z"/>',
   pin: '<path d="M19 10c0 5-7 11-7 11s-7-6-7-11a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -37,6 +34,7 @@ function icon(name) {
 }
 
 const get = id => document.getElementById(id);
+const selectedSize = () => sizes.find(size => size.id === get('pdf-size').value);
 const state = { month: 0, year: 2027, view: 'mounted', assets: {}, notes: new Map() };
 const assetRequests = { logo: 0, background: 0 };
 const symbols = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -269,7 +267,7 @@ function addressSize(address) {
   return `${size}cqw`;
 }
 
-function backing(monthlyLeaf = '') {
+function backing(monthlyLeaf = '', forPdf = false) {
   const palette = paletteFor(0);
   const { logo, background } = state.assets;
   const shade = get('backing-shade').value;
@@ -282,9 +280,9 @@ function backing(monthlyLeaf = '') {
   const address = location ? `<div class="contact-address">${icon('pin')}<span style="--address-size:${addressSize(location)}">${escapeHtml(location)}</span></div>` : '';
   const pad = monthlyLeaf
     ? `<div class="pad-slot mounted-pad">${monthlyLeaf}</div>`
-    : '<div class="pad-slot slot-guide"><span class="staple-mark" aria-hidden="true"></span><span class="slot-caption">Coloca aquí el taco<small>7 × 6.5 cm</small></span></div>';
+    : `<div class="pad-slot slot-guide"><span class="staple-mark" aria-hidden="true"></span>${forPdf ? '' : `<span class="slot-caption">Coloca aquí el taco<small>${sizeLabel(scaledSize(leafSize, selectedSize().scale))}</small></span>`}</div>`;
 
-  return `<article class="base-piece" aria-label="${monthlyLeaf ? 'Minicalendario montado' : 'Base del minicalendario'}" style="${palette.style}">
+  return `<article class="base-piece${forPdf ? ' pdf-base' : ''}" aria-label="${monthlyLeaf ? 'Minicalendario montado' : 'Base del minicalendario'}" style="${palette.style}">
     ${background ? `<img class="base-bg" src="${background.url}" alt="">` : '<div class="hero-art"></div>'}
     ${shade === 'none' ? '' : `<div class="backing-shade ${shade}" aria-hidden="true"></div>`}
     ${ornament === 'none' ? '' : `<div class="base-ornaments ${ornament}" aria-hidden="true"><span></span><span></span></div>`}
@@ -344,10 +342,14 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
 
 function render() {
   const { month, year, view } = state;
+  const { scale } = selectedSize();
+  const baseLabel = sizeLabel(scaledSize(baseSize, scale));
   const palette = paletteFor(view === 'base' ? 0 : month);
   const leaf = view === 'base' ? '' : monthSheet(month, true, palette);
   get('preview').innerHTML = view === 'leaf' ? leaf : backing(leaf);
-  get('preview-meta').textContent = view === 'base' ? `Base ${year} · 9 × 12 cm` : `${months[month]} ${year}`;
+  get('preview-meta').textContent = view === 'base' ? `Base ${year} · ${baseLabel}` : `${months[month]} ${year}`;
+  get('preview-base-size').textContent = baseLabel;
+  get('preview-leaf-size').textContent = sizeLabel(scaledSize(leafSize, scale));
   document.querySelectorAll('[data-view]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.view === view));
   });
@@ -396,66 +398,53 @@ function saveNote(note) {
   get('announcement').textContent = note ? 'Nota guardada' : 'Nota eliminada';
 }
 
-const paperSizes = { letter: [215.9, 279.4], a4: [210, 297] };
-const pieceGap = 5;
-
-function printPage(title, instructions, pieces, columns, nextStep) {
-  return `<section class="print-page">
-    <h2>${title}<small>${instructions}</small></h2>
-    <div class="piece-grid" style="--columns:${columns}">${pieces.map(piece => `<div class="crop-piece">${piece}</div>`).join('')}</div>
-    <div class="print-legend"><span>${nextStep}</span><span class="scale">5 cm · escala 100 %</span></div>
-  </section>`;
-}
-
-function printPlan() {
-  const [width, height] = paperSizes[get('paper').value];
+function printSelection() {
+  const size = selectedSize();
+  const paper = get('paper').value;
   const margin = Number(get('margin').value);
   const scope = get('scope').value;
-  // Reserve 4 mm for the side guides and 36 mm for the header, footer and guides.
-  const columns = Math.floor((width - 2 * margin - 4 + pieceGap) / (leafSize.width + pieceGap));
-  const rows = Math.floor((height - 2 * margin - 36 + pieceGap) / (leafSize.height + pieceGap));
+  const includeBase = scope === 'kit' || scope === 'base';
   const included = scope === 'base' ? [] : scope === 'month' ? [state.month] : months.map((_, index) => index);
-  return { width, height, margin, columns, capacity: columns * rows, included, printBase: scope === 'kit' || scope === 'base' };
+  return { ...planPdf({ paper, margin, scale: size.scale, includeBase, months: included }), size, margin, scope };
 }
 
 function showPrintPlan() {
-  const { included, capacity, printBase } = printPlan();
-  const pieces = [];
-  if (printBase) pieces.push('1 página para la base de 9 × 12 cm');
-  if (included.length === 1) pieces.push('1 página para la hoja de 7 × 6.5 cm');
-  if (included.length > 1) pieces.push(`${Math.ceil(included.length / capacity)} páginas para los meses, hasta ${capacity} por página`);
-  get('print-summary').textContent = `${pieces.join(' y ')}.`;
+  const { pages, base, leaf, monthsPerPage, fits } = printSelection();
+  get('pdf-base-size').textContent = sizeLabel(base);
+  get('pdf-leaf-size').textContent = sizeLabel(leaf);
+  get('download-pdf').disabled = !fits;
+  const summary = get('print-summary');
+  summary.classList.toggle('does-not-fit', !fits);
+  if (!fits) {
+    summary.textContent = 'La base gigante no deja espacio para las marcas de corte en A4 con margen de 15 mm. Elige 12 mm o papel Carta.';
+    return;
+  }
+  const includesBase = pages[0].type === 'base';
+  const count = pages.length - Number(includesBase);
+  const items = [];
+  if (includesBase) items.push('1 página para la base');
+  if (count) items.push(`${count} ${count === 1 ? 'página' : 'páginas'} para los meses (${monthsPerPage} por página)`);
+  summary.textContent = `${items.join(' y ')}.`;
 }
 
-function preparePrint() {
-  const { width, height, margin, columns, capacity, included, printBase } = printPlan();
-  const pageStyle = get('print-style') ?? Object.assign(document.createElement('style'), { id: 'print-style' });
-  pageStyle.textContent = `@page { size: ${width}mm ${height}mm; margin: ${margin}mm; }`;
-  if (!pageStyle.isConnected) document.head.append(pageStyle);
-  const pages = get('print-pages');
-  pages.style.setProperty('--print-height', `${height - 2 * margin}mm`);
-  pages.style.setProperty('--piece-gap', `${pieceGap}mm`);
-
-  const sheets = [];
-  if (printBase) {
-    sheets.push(printPage('Base · 9 × 12 cm', 'Imprime esta página en cartulina.', [backing()], 1,
-      'Recorta por las marcas y alinea el taco con el recuadro.'));
-  }
-  for (let start = 0; start < included.length; start += capacity) {
-    const batch = included.slice(start, start + capacity);
-    const range = batch.length === 1 ? months[batch[0]] : `${months[batch[0]]} a ${months[batch.at(-1)].toLowerCase()}`;
-    sheets.push(printPage(`${range} · ${state.year}`, 'Hojas de 7 × 6.5 cm. Imprime en papel común.',
-      batch.map(month => monthSheet(month, false)), Math.min(columns, batch.length),
-      'Recorta, ordena y grapa en la marca. La línea punteada sirve de guía para el desprendimiento.'));
-  }
-  pages.innerHTML = sheets.join('');
+function exportPages(pages, base, leaf) {
+  return pages.map(page => {
+    const placements = page.placements.map(position => ({
+      ...position,
+      markup: page.type === 'base' ? backing('', true) : monthSheet(position.month, false),
+    }));
+    const start = placements[0].month;
+    const end = placements.at(-1).month;
+    const range = start === end ? months[start] : `${months[start]} a ${months[end].toLowerCase()}`;
+    const title = page.type === 'base'
+      ? `Base · ${sizeLabel(base)} · Cartulina`
+      : `${range} ${state.year} · ${sizeLabel(leaf)}`;
+    return { ...page, title, placements };
+  });
 }
-
 const dimensions = document.documentElement.style;
 dimensions.setProperty('--base-ratio', `${baseSize.width} / ${baseSize.height}`);
 dimensions.setProperty('--pad-ratio', `${leafSize.width} / ${leafSize.height}`);
-dimensions.setProperty('--base-width', `${baseSize.width}mm`);
-dimensions.setProperty('--leaf-width', `${leafSize.width}mm`);
 dimensions.setProperty('--pad-top-on-base', `${100 * leafSize.top / baseSize.height}%`);
 dimensions.setProperty('--pad-width-on-base', `${100 * leafSize.width / baseSize.width}%`);
 dimensions.setProperty('--staple-on-pad', `${100 * leafSize.staple / leafSize.height}%`);
@@ -536,21 +525,48 @@ document.querySelectorAll('.dismiss').forEach(button => {
   button.addEventListener('click', () => button.closest('dialog').close());
 });
 
+get('pdf-size').append(...sizes.map(size => new Option(`${size.name} · ${size.scale * 100} %`, size.id)));
 get('export').addEventListener('click', () => {
   showPrintPlan();
+  get('pdf-status').hidden = true;
   get('print-dialog').showModal();
 });
 for (const id of ['scope', 'paper', 'margin']) get(id).addEventListener('change', showPrintPlan);
+get('pdf-size').addEventListener('change', () => {
+  render();
+  showPrintPlan();
+});
+
+let exporting = false;
+get('print-dialog').addEventListener('cancel', event => {
+  if (exporting) event.preventDefault();
+});
 get('print-form').addEventListener('submit', async event => {
   event.preventDefault();
-  get('print-dialog').close();
-  preparePrint();
-  const images = [...get('print-pages').querySelectorAll('img')];
-  await Promise.allSettled(images.map(image => image.decode()));
-  window.print();
+  if (exporting) return;
+  const { pages, base, leaf, size, margin, scope, fits } = printSelection();
+  if (!fits) return;
+
+  const form = event.currentTarget;
+  const status = get('pdf-status');
+  const controls = [...form.querySelectorAll('select, button')];
+  const suffix = scope === 'month' ? months[state.month].toLowerCase() : scope === 'base' ? 'base' : scope === 'year' ? 'meses' : 'completo';
+  exporting = true;
+  controls.forEach(control => { control.disabled = true; });
+  status.hidden = false;
+  status.textContent = 'Preparando el PDF…';
+  try {
+    await downloadPdf(exportPages(pages, base, leaf), margin, `calendario-${state.year}-${size.id}-${suffix}.pdf`,
+      (step, total) => { status.textContent = `Preparando pieza ${step} de ${total}…`; });
+    get('print-dialog').close();
+    get('announcement').textContent = 'PDF descargado.';
+  } catch (error) {
+    status.textContent = 'No se pudo generar el PDF. Vuelve a intentar la descarga.';
+    console.error(error);
+  } finally {
+    exporting = false;
+    controls.forEach(control => { control.disabled = false; });
+    showPrintPlan();
+  }
 });
-window.addEventListener('beforeprint', () => {
-  if (!get('print-pages').firstChild) preparePrint();
-});
-window.addEventListener('afterprint', () => get('print-pages').replaceChildren());
 render();

@@ -1,6 +1,6 @@
 # Taller Calendario
 
-Editor estático en español para un minicalendario físico. La base vertical mide 90 × 120 mm y el taco se compone de doce hojas desprendibles de 70 × 65 mm. El logotipo, el fondo y los datos opcionales se aplican a la base. La paleta de las hojas se puede derivar del logotipo, del fondo o de ambos.
+Editor estático en español para un minicalendario físico. En tamaño chico, la base vertical mide 90 × 120 mm y cada hoja desprendible mide 70 × 65 mm. Los cinco tamaños escalan la base y las hojas juntas. El logotipo, el fondo y los datos opcionales se aplican a la base. La paleta de las hojas se puede derivar del logotipo, del fondo o de ambos.
 
 ## Vista local
 
@@ -15,8 +15,10 @@ Las fechas cívicas corresponden al día conmemorativo. [Calendario Cívico de M
 ## Impresión y montaje
 
 1. Compara las vistas Montado, Base y Hoja mensual. En **Acabado de la base** puedes elegir el degradado y los adornos laterales. Cada ajuste se aplica también al PDF. Las imágenes y cambios se conservan en la pestaña durante la edición.
-2. Abre **Imprimir / PDF** y elige las piezas, papel Carta o A4 vertical y el margen. En el cuadro del navegador, selecciona escala del 100 %, activa los gráficos de fondo y desactiva encabezados y pies de página. La regla de 5 cm incluida en el PDF permite comprobar la escala.
+2. Abre **Descargar PDF** y elige el tamaño, las piezas, el papel Carta o A4 y el margen. El menú muestra las medidas finales y la cantidad de páginas. Para imprimir el archivo, selecciona **Tamaño real (100 %)**. La regla de 5 cm incluida en el PDF permite comprobar la escala.
 3. Imprime la base en cartulina y las hojas mensuales en papel común. Recorta por las marcas. Si quieres facilitar el desprendimiento, microperfora cada hoja por la línea punteada antes de apilarla.
-4. Coloca enero arriba, alinea el taco con el recuadro de la base y grapa en la marca central de la franja superior de 5 mm.
+4. Coloca enero arriba, alinea el taco con el recuadro de la base y grapa en la marca central de la franja superior.
 
-Las dimensiones y colores están en `calendar.js` y las fechas en `observances.js`. Las reglas de presentación e impresión están en `styles.css`. GitHub Pages publica los archivos estáticos desde la raíz de `main`.
+La base gigante cabe en Carta con los tres márgenes y en A4 con 10 o 12 mm. Sus piezas mantienen el tamaño seleccionado en el archivo, incluida la base con el fondo.
+
+Las dimensiones y la distribución del papel están en `print-layout.js`, los colores en `calendar.js` y las fechas en `observances.js`. El navegador genera el PDF en `pdf-export.js` con jsPDF y html-to-image, cuyas licencias están en `vendor/`. GitHub Pages publica los archivos estáticos desde la raíz de `main`.

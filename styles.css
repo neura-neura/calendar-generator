@@ -155,6 +155,11 @@ dialog form { display: grid; gap: 14px; }
 .dialog-help { color: var(--muted); font-size: .875rem; }
 .dialog-summary { padding: 9px 12px; border-radius: 8px; color: var(--primary-hover); background: var(--tint); font-size: .875rem; font-weight: 650; }
 
+.size-details { margin: -5px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.size-details div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.size-details dt { color: var(--muted); font-size: .78rem; }
+.size-details dd { margin: 0; font-size: .88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dialog-summary.does-not-fit { background: #fff2e7; color: #784112; }
 /* The same base and monthly leaf are rendered on screen and on the print sheet. */
 .stage {
   --preview-height: min(475px, 123vw);
@@ -339,7 +344,9 @@ button.day-content:focus-visible { outline-offset: -2px; }
 .assembly h2 { font-size: 1.05rem; }
 .assembly ol { margin: 10px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-inline-start: 18px; color: var(--muted); font-size: .88rem; }
 .assembly strong { color: var(--ink); }
-#print-pages { display: none; }
+.pdf-capture { position: fixed; top: 0; left: -10000px; pointer-events: none; }
+.pdf-base .slot-guide { background: transparent; outline-color: #fff9; }
+.pdf-base .slot-guide .staple-mark { background: #fff9; }
 @media (max-width: 1060px) {
   .mast-inner, .workspace { width: calc(100% - 40px); }
   .layout { grid-template-columns: 290px minmax(0, 1fr); gap: 14px; }
@@ -359,40 +366,3 @@ button.day-content:focus-visible { outline-offset: -2px; }
   .assembly ol { grid-template-columns: 1fr; gap: 8px; }
 }
 @media (max-width: 380px) { .mast .button svg { display: none; } }
-
-@media print {
-  :root, body { margin: 0; padding: 0; background: white; }
-  body > :not(#print-pages):not(.address-meter) { display: none !important; }
-  #print-pages { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact; color: #171717; }
-  .print-page {
-    height: calc(var(--print-height) - .6mm); break-inside: avoid; break-after: page;
-    display: flex; flex-direction: column; align-items: center; gap: 3.5mm;
-    padding: 1.25mm 2mm 2mm; font-size: 9pt; line-height: 1.25;
-  }
-  .print-page:last-child { break-after: auto; }
-  .print-page h2 { align-self: stretch; font-size: 13pt; }
-  .print-page h2 small { display: block; font-size: 8pt; font-weight: 500; margin-top: 1mm; }
-  .piece-grid { display: grid; grid-template-columns: repeat(var(--columns), max-content); gap: var(--piece-gap); }
-  .crop-piece { position: relative; }
-  .crop-piece::before {
-    --cut: linear-gradient(#292929, #292929);
-    content: ""; position: absolute; inset: -1.6mm; pointer-events: none;
-    background:
-      var(--cut) left top 1.6mm / 1.6mm .16mm,
-      var(--cut) left bottom 1.6mm / 1.6mm .16mm,
-      var(--cut) right top 1.6mm / 1.6mm .16mm,
-      var(--cut) right bottom 1.6mm / 1.6mm .16mm,
-      var(--cut) top left 1.6mm / .16mm 1.6mm,
-      var(--cut) top right 1.6mm / .16mm 1.6mm,
-      var(--cut) bottom left 1.6mm / .16mm 1.6mm,
-      var(--cut) bottom right 1.6mm / .16mm 1.6mm;
-    background-repeat: no-repeat;
-  }
-  .crop-piece .base-piece { width: var(--base-width); }
-  .crop-piece .sheet { width: var(--leaf-width); }
-  .slot-guide { background: transparent; outline-color: #fff9; }
-  .slot-guide .slot-caption { display: none; }
-  .slot-guide .staple-mark { background: #fff9; }
-  .print-legend { align-self: stretch; display: flex; justify-content: space-between; align-items: flex-end; gap: 4mm; font-size: 7.5pt; }
-  .scale { flex: none; width: 50mm; border: solid #171717; border-width: .22mm .22mm 0; text-align: center; padding: 1.2mm 0 0; }
-}

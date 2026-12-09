@@ -242,6 +242,33 @@ function miniCalendar(year, month) {
 
 const noteKey = (month, day) => `${state.year}-${month + 1}-${day}`;
 
+function addressSize(address) {
+  const meter = document.createElement('div');
+  meter.className = 'address-meter';
+  meter.setAttribute('aria-hidden', 'true');
+  meter.textContent = address;
+  document.body.append(meter);
+
+  // Measure against a 1000px-wide backing to get a size usable at any scale.
+  const fits = size => {
+    meter.style.fontSize = `${size * 10}px`;
+    return meter.getBoundingClientRect().height <= 125;
+  };
+  let size = 3.3;
+  if (!fits(size)) {
+    let low = 0;
+    let high = size;
+    for (let step = 0; step < 10; step++) {
+      const mid = (low + high) / 2;
+      if (fits(mid)) low = mid;
+      else high = mid;
+    }
+    size = low;
+  }
+  meter.remove();
+  return `${size}cqw`;
+}
+
 function backing(monthlyLeaf = '') {
   const palette = paletteFor(0);
   const { logo, background } = state.assets;
@@ -249,9 +276,10 @@ function backing(monthlyLeaf = '') {
   const ornament = get('backing-ornament').value;
   const name = escapeHtml(get('brand').value.trim());
   const phone = escapeHtml(get('phone').value.trim());
-  const location = escapeHtml(get('location').value.trim());
+  const location = get('location').value.trim();
   const logoMarkup = logo ? `<img class="brand-logo" src="${logo.url}" alt="${name ? '' : 'Logotipo'}">` : '';
-  const contact = `${phone ? `<span>${icon('phone')}${phone}</span>` : ''}${location ? `<span>${icon('pin')}${location}</span>` : ''}`;
+  const phoneMarkup = phone ? `<span class="contact-phone">${icon('phone')}${phone}</span>` : '';
+  const address = location ? `<div class="contact-address">${icon('pin')}<span style="--address-size:${addressSize(location)}">${escapeHtml(location)}</span></div>` : '';
   const pad = monthlyLeaf
     ? `<div class="pad-slot mounted-pad">${monthlyLeaf}</div>`
     : '<div class="pad-slot slot-guide"><span class="staple-mark" aria-hidden="true"></span><span class="slot-caption">Coloca aquí el taco<small>7 × 6.5 cm</small></span></div>';
@@ -261,11 +289,11 @@ function backing(monthlyLeaf = '') {
     ${shade === 'none' ? '' : `<div class="backing-shade ${shade}" aria-hidden="true"></div>`}
     ${ornament === 'none' ? '' : `<div class="base-ornaments ${ornament}" aria-hidden="true"><span></span><span></span></div>`}
     <div class="base-outline" aria-hidden="true"></div>
-    <div class="base-info${logo ? ' has-logo' : ''}${contact || name ? ' has-details' : ''}${background ? ' on-image' : ''}">
+    <div class="base-info${logo ? ' has-logo' : ''}${phone || location || name ? ' has-details' : ''}${location ? ' has-address' : ''}${background ? ' on-image' : ''}">
       ${logoMarkup || (name ? '' : '<span class="base-mark" aria-hidden="true">✦</span>')}
       ${name ? `<div class="brand-name">${name}</div>` : ''}
-      <span class="base-year">${state.year}</span>
-      ${contact ? `<div class="contact">${contact}</div>` : ''}
+      <div class="base-id"><span class="base-year">${state.year}</span>${phoneMarkup}</div>
+      ${address}
     </div>
     ${pad}
   </article>`;

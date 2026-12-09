@@ -15,7 +15,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 h1, h2, p { margin: 0; }
@@ -79,7 +79,7 @@ h1, h2 { text-wrap: balance; }
 #image-message { margin-block: 7px 12px; }
 .field { display: block; min-width: 0; font-size: .86rem; font-weight: 640; }
 .field .optional { float: right; }
-.field input, .field select {
+.field input, .field select, .field textarea {
   display: block; margin-top: 5px; width: 100%; min-height: 42px; padding: 7px 10px;
   color: var(--ink); border: 1px solid #d9d4e3; border-radius: 8px; background-color: white;
   font-weight: 450; font-size: .9rem;
@@ -89,7 +89,8 @@ h1, h2 { text-wrap: balance; }
   background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 15px center / 5px 5px no-repeat,
     linear-gradient(135deg, var(--muted) 50%, transparent 50%) right 10px center / 5px 5px no-repeat, white;
 }
-.field input::placeholder { color: #746e83; }
+.field input::placeholder, .field textarea::placeholder { color: #746e83; }
+.field textarea { resize: vertical; }
 .field input:user-invalid { border-color: #b5234c; }
 .field input[type="color"] { padding: 5px; }
 .custom-color { margin-bottom: 12px; }
@@ -232,7 +233,7 @@ dialog form { display: grid; gap: 14px; }
   overflow-wrap: anywhere; max-width: 100%;
 }
 .has-logo .brand-name, .has-details .brand-name { font-size: 4.65cqw; }
-.on-image .brand-name, .on-image .contact > span {
+.on-image .brand-name, .on-image .contact-phone, .contact-address {
   padding: .53cqw 1.4cqw; border-radius: 1.1cqw; background: var(--paper-color); color: var(--calendar-ink);
 }
 .base-year {
@@ -241,9 +242,22 @@ dialog form { display: grid; gap: 14px; }
 }
 .base-mark { font-size: 11cqw; line-height: 1; }
 .on-image .base-mark { color: var(--hero-color); background: var(--paper-color); border-radius: 50%; width: 12cqw; text-align: center; }
-.contact { display: flex; justify-content: center; flex-wrap: wrap; gap: .3cqw 2cqw; font-size: 3.45cqw; font-weight: 700; line-height: 1.15; }
-.contact > span { display: inline-flex; align-items: center; gap: .65cqw; }
-.contact svg { width: 3cqw; height: 3cqw; }
+.base-id { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 1.2cqw; max-width: 100%; }
+.contact-phone {
+  display: inline-flex; align-items: center; gap: .65cqw; min-width: 0;
+  font-size: 3.45cqw; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere;
+}
+.contact-phone svg, .contact-address svg { flex: none; width: 3cqw; height: 3cqw; }
+.base-info.has-address { gap: .9cqw; }
+.base-info.has-address .brand-logo { height: 12cqw; }
+.has-address .brand-name { font-size: 4cqw; line-height: 1; }
+.has-address .base-id { flex-direction: row; }
+.has-address .base-year { flex: none; font-size: 5.6cqw; }
+.has-address .base-mark { font-size: 8cqw; }
+.contact-address { display: flex; align-items: flex-start; gap: .8cqw; min-width: 0; }
+.contact-address span, .address-meter { font-weight: 700; line-height: 1.16; white-space: pre-line; overflow-wrap: anywhere; }
+.contact-address span { min-width: 0; max-width: 76cqw; font-size: var(--address-size); }
+.address-meter { position: fixed; inset: 0 auto auto 0; width: 760px; visibility: hidden; text-align: center; }
 .pad-slot {
   position: absolute; left: 50%; top: var(--pad-top-on-base); translate: -50% 0;
   width: var(--pad-width-on-base); aspect-ratio: var(--pad-ratio);
@@ -348,7 +362,7 @@ button.day-content:focus-visible { outline-offset: -2px; }
 
 @media print {
   :root, body { margin: 0; padding: 0; background: white; }
-  body > :not(#print-pages) { display: none !important; }
+  body > :not(#print-pages):not(.address-meter) { display: none !important; }
   #print-pages { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact; color: #171717; }
   .print-page {
     height: calc(var(--print-height) - .6mm); break-inside: avoid; break-after: page;

@@ -16,7 +16,7 @@ Las fechas cívicas corresponden al día conmemorativo. [Calendario Cívico de M
 
 1. Compara las vistas Montado, Base y Hoja mensual. En **Acabado de la base** puedes elegir el degradado y los adornos laterales. Cada ajuste se aplica también al PDF. El editor guarda los ajustes y notas en `localStorage`, y las imágenes en `IndexedDB`. El diseño se recupera al volver a abrir el sitio en el mismo navegador y perfil.
 2. Abre **Descargar PDF** y elige el tamaño, las piezas, el papel Carta o A4 y el margen. El menú muestra las medidas finales y la cantidad de páginas. Para imprimir el archivo, selecciona **Tamaño real (100 %)**. La regla de 5 cm incluida en el PDF permite comprobar la escala.
-3. Imprime la base en cartulina y las hojas mensuales en papel común. Recorta por las marcas exteriores y perfora el punto superior de la base para colgarla. Si quieres facilitar el desprendimiento, microperfora cada hoja por la línea punteada antes de apilarla.
+3. Imprime la base en cartulina y las hojas mensuales en papel común. Recorta por las marcas exteriores y perfora el punto centrado a 1 cm del borde superior de la base. Si quieres facilitar el desprendimiento, microperfora cada hoja por la línea punteada antes de apilarla.
 4. Coloca enero arriba, centra el taco sobre el recuadro punteado de la base y grapa en la marca de la franja superior.
 
 La base extra grande cabe en Carta con los tres márgenes y en A4 con 10 o 12 mm. Sus piezas mantienen el tamaño seleccionado en el archivo, incluida la base con el fondo.

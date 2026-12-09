@@ -1,4 +1,4 @@
-export const baseSize = { width: 90, height: 120, holeTop: 5 };
+export const baseSize = { width: 90, height: 120 };
 export const leafSize = { width: 70, height: 65, top: 52, staple: 5 };
 // Keep the existing IDs so saved projects retain the same physical dimensions.
 export const sizes = [

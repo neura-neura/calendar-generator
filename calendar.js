@@ -40,6 +40,8 @@ const mobileLayout = window.matchMedia('(max-width: 860px), (max-width: 960px) a
 const selectedSize = () => sizes.find(size => size.id === get('pdf-size').value);
 const state = { month: 0, year: 2027, view: 'mounted', assets: {}, notes: new Map() };
 const assetTypes = ['logo', 'background'];
+const holeTopMm = 10;
+const clearanceBelowHoleMm = 4;
 const assetRequests = { logo: 0, background: 0 };
 const valueSettings = ['brand', 'phone', 'location', 'backing-shade', 'backing-ornament', 'palette', 'custom-color', 'pdf-size', 'scope', 'paper', 'margin'];
 const toggleSettings = ['weeks', 'neighbors', 'observances'];
@@ -421,6 +423,10 @@ function addressSize(address) {
 
 function backing(monthlyLeaf = '', forPdf = false) {
   const palette = paletteFor(0);
+  const { scale } = selectedSize();
+  const baseHeight = scaledSize(baseSize, scale).height;
+  const holeTop = 100 * holeTopMm / baseHeight;
+  const infoSafeTop = 100 * (holeTopMm + clearanceBelowHoleMm) / baseHeight;
   const { logo, background } = state.assets;
   const shade = get('backing-shade').value;
   const ornament = get('backing-ornament').value;
@@ -432,9 +438,9 @@ function backing(monthlyLeaf = '', forPdf = false) {
   const address = location ? `<div class="contact-address">${icon('pin')}<span style="--address-size:${addressSize(location)}">${escapeHtml(location)}</span></div>` : '';
   const pad = monthlyLeaf
     ? `<div class="pad-slot mounted-pad">${monthlyLeaf}</div>`
-    : `<div class="pad-slot slot-guide"><span class="staple-mark" aria-hidden="true"></span>${forPdf ? '' : `<span class="slot-caption">Coloca aquí el taco<small>${sizeLabel(scaledSize(leafSize, selectedSize().scale))}</small></span>`}</div>`;
+    : `<div class="pad-slot slot-guide"><span class="staple-mark" aria-hidden="true"></span>${forPdf ? '' : `<span class="slot-caption">Coloca aquí el taco<small>${sizeLabel(scaledSize(leafSize, scale))}</small></span>`}</div>`;
 
-  return `<article class="base-piece" aria-label="${monthlyLeaf ? 'Minicalendario montado' : 'Base del minicalendario'}" style="${palette.style}">
+  return `<article class="base-piece" aria-label="${monthlyLeaf ? 'Minicalendario montado' : 'Base del minicalendario'}" style="${palette.style};--hole-top-on-base:${holeTop}%;--info-safe-top:${infoSafeTop}%">
     ${background ? `<img class="base-bg" src="${background.url}" alt="">` : '<div class="hero-art"></div>'}
     ${shade === 'none' ? '' : `<div class="backing-shade ${shade}" aria-hidden="true"></div>`}
     ${ornament === 'none' ? '' : `<div class="base-ornaments ${ornament}" aria-hidden="true"><span></span><span></span></div>`}
@@ -596,14 +602,13 @@ function exportPages(pages, base, leaf) {
     const end = placements.at(-1).month;
     const range = start === end ? months[start] : `${months[start]} a ${months[end].toLowerCase()}`;
     const title = page.type === 'base'
-      ? `Base · ${sizeLabel(base)} · Cartulina · Perfora el punto superior`
+      ? `Base · ${sizeLabel(base)} · Cartulina · Perfora el punto a ${holeTopMm / 10} cm del borde`
       : `${range} ${state.year} · ${sizeLabel(leaf)}`;
     return { ...page, title, placements };
   });
 }
 const dimensions = document.documentElement.style;
 dimensions.setProperty('--base-ratio', `${baseSize.width} / ${baseSize.height}`);
-dimensions.setProperty('--hole-top-on-base', `${100 * baseSize.holeTop / baseSize.height}%`);
 dimensions.setProperty('--pad-ratio', `${leafSize.width} / ${leafSize.height}`);
 dimensions.setProperty('--pad-top-on-base', `${100 * leafSize.top / baseSize.height}%`);
 dimensions.setProperty('--pad-width-on-base', `${100 * leafSize.width / baseSize.width}%`);

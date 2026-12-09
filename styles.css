@@ -233,7 +233,7 @@ dialog form { display: grid; gap: 14px; }
   background: radial-gradient(circle closest-side, #261b36df 0 60%, #fffe 64% 78%, #261b3680 81% 95%, transparent 100%);
 }
 .base-info {
-  position: absolute; inset: 9.15cqw 7% calc(100% - var(--pad-top-on-base) + .8%);
+  position: absolute; inset: max(9.15cqw, var(--info-safe-top)) 7% calc(100% - var(--pad-top-on-base) + .8%);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: .65cqw; text-align: center;
 }

@@ -228,14 +228,19 @@ dialog form { display: grid; gap: 14px; }
 .base-ornaments.dots > span + span { top: 11%; }
 .base-outline { position: absolute; inset: 1.2cqw; border: .34cqw solid #fff8; border-radius: 2.8cqw; z-index: -1; }
 .base-info {
-  position: absolute; inset: 2.3% 7% auto; height: 35.2%; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 1.2cqw; text-align: center;
+  position: absolute; inset: 1.7% 7% calc(100% - var(--pad-top-on-base) + .8%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .65cqw; text-align: center;
+}
+.base-info > :not(.logo-slot) { flex: none; }
+.logo-slot {
+  display: flex; justify-content: center; width: 100%; min-height: 0;
+  height: min(31cqw, calc(83cqw / var(--logo-aspect) + 1.3cqw));
 }
 .brand-logo {
-  display: block; width: auto; max-width: 77cqw; height: 21cqw; padding: .85cqw; object-fit: contain;
+  display: block; width: auto; max-width: 83cqw; height: 100%; padding: .65cqw; object-fit: contain;
   border-radius: 1.7cqw; background: #fff;
 }
-.base-info.has-details .brand-logo { height: 16cqw; }
 .brand-name {
   font-weight: 780; font-size: 6cqw; letter-spacing: -.04em; line-height: .95;
   overflow-wrap: anywhere; max-width: 100%;
@@ -250,17 +255,13 @@ dialog form { display: grid; gap: 14px; }
 }
 .base-mark { font-size: 11cqw; line-height: 1; }
 .on-image .base-mark { color: var(--hero-color); background: var(--paper-color); border-radius: 50%; width: 12cqw; text-align: center; }
-.base-id { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 1.2cqw; max-width: 100%; }
 .contact-phone {
-  display: inline-flex; align-items: center; gap: .65cqw; min-width: 0;
+  display: inline-flex; align-items: center; gap: .65cqw; min-width: 0; max-width: 100%;
   font-size: 3.45cqw; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere;
 }
 .contact-phone svg, .contact-address svg { flex: none; width: 3cqw; height: 3cqw; }
-.base-info.has-address { gap: .9cqw; }
-.base-info.has-address .brand-logo { height: 12cqw; }
 .has-address .brand-name { font-size: 4cqw; line-height: 1; }
-.has-address .base-id { flex-direction: row; }
-.has-address .base-year { flex: none; font-size: 5.6cqw; }
+.has-address .base-year { font-size: 5.6cqw; }
 .has-address .base-mark { font-size: 8cqw; }
 .contact-address { display: flex; align-items: flex-start; gap: .8cqw; min-width: 0; }
 .contact-address span, .address-meter { font-weight: 700; line-height: 1.16; white-space: pre-line; overflow-wrap: anywhere; }

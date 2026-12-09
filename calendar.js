@@ -253,6 +253,40 @@ function sampleColors(image) {
     .map(({ totals, weight }) => totals.map(value => Math.round(value / weight)));
 }
 
+async function trimLogo(image) {
+  const { naturalWidth: width, naturalHeight: height } = image;
+  const sampleRatio = Math.min(1, 384 / Math.max(width, height));
+  const sample = document.createElement('canvas');
+  sample.width = Math.max(1, Math.round(width * sampleRatio));
+  sample.height = Math.max(1, Math.round(height * sampleRatio));
+  const context = sample.getContext('2d', { willReadFrequently: true });
+  context.drawImage(image, 0, 0, sample.width, sample.height);
+  const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+  let left = sample.width, right = 0, top = sample.height, bottom = 0;
+  for (let y = 0; y < sample.height; y++) {
+    for (let x = 0; x < sample.width; x++) {
+      if (!pixels[(y * sample.width + x) * 4 + 3]) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x + 1);
+      bottom = Math.max(bottom, y + 1);
+    }
+  }
+  if (left >= right || top >= bottom) return null;
+  const x = Math.max(0, Math.floor((left - 2) * width / sample.width));
+  const y = Math.max(0, Math.floor((top - 2) * height / sample.height));
+  const croppedWidth = Math.min(width, Math.ceil((right + 2) * width / sample.width)) - x;
+  const croppedHeight = Math.min(height, Math.ceil((bottom + 2) * height / sample.height)) - y;
+  if (croppedWidth === width && croppedHeight === height) return null;
+  const ratio = Math.min(1, 2200 / Math.max(croppedWidth, croppedHeight));
+  const cropped = document.createElement('canvas');
+  cropped.width = Math.max(1, Math.round(croppedWidth * ratio));
+  cropped.height = Math.max(1, Math.round(croppedHeight * ratio));
+  cropped.getContext('2d').drawImage(image, x, y, croppedWidth, croppedHeight, 0, 0, cropped.width, cropped.height);
+  const blob = await new Promise(resolve => cropped.toBlob(resolve, 'image/png'));
+  return blob ? { blob, aspect: cropped.width / cropped.height } : null;
+}
+
 async function loadAsset(key, file) {
   const request = ++assetRequests[key];
   const status = get('image-message');
@@ -273,13 +307,20 @@ async function loadAsset(key, file) {
 }
 
 async function applyAsset(key, { blob, name }, request) {
-  const url = URL.createObjectURL(blob);
+  let url = URL.createObjectURL(blob);
   const image = new Image();
   image.src = url;
   try {
     await image.decode();
+    const trimmed = key === 'logo' && request === assetRequests[key] && blob.type !== 'image/jpeg' ? await trimLogo(image) : null;
     if (request === assetRequests[key]) {
-      replaceAsset(key, { url, colors: sampleColors(image), name });
+      const colors = sampleColors(image);
+      if (trimmed) {
+        const trimmedUrl = URL.createObjectURL(trimmed.blob);
+        URL.revokeObjectURL(url);
+        url = trimmedUrl;
+      }
+      replaceAsset(key, { url, colors, name, aspect: trimmed?.aspect ?? image.naturalWidth / image.naturalHeight });
       return true;
     }
   } catch (error) {
@@ -386,7 +427,7 @@ function backing(monthlyLeaf = '', forPdf = false) {
   const name = escapeHtml(get('brand').value.trim());
   const phone = escapeHtml(get('phone').value.trim());
   const location = get('location').value.trim();
-  const logoMarkup = logo ? `<img class="brand-logo" src="${logo.url}" alt="${name ? '' : 'Logotipo'}">` : '';
+  const logoMarkup = logo ? `<div class="logo-slot" style="--logo-aspect:${logo.aspect}"><img class="brand-logo" src="${logo.url}" alt="${name ? '' : 'Logotipo'}"></div>` : '';
   const phoneMarkup = phone ? `<span class="contact-phone">${icon('phone')}${phone}</span>` : '';
   const address = location ? `<div class="contact-address">${icon('pin')}<span style="--address-size:${addressSize(location)}">${escapeHtml(location)}</span></div>` : '';
   const pad = monthlyLeaf
@@ -401,7 +442,8 @@ function backing(monthlyLeaf = '', forPdf = false) {
     <div class="base-info${logo ? ' has-logo' : ''}${phone || location || name ? ' has-details' : ''}${location ? ' has-address' : ''}${background ? ' on-image' : ''}">
       ${logoMarkup || (name ? '' : '<span class="base-mark" aria-hidden="true">✦</span>')}
       ${name ? `<div class="brand-name">${name}</div>` : ''}
-      <div class="base-id"><span class="base-year">${state.year}</span>${phoneMarkup}</div>
+      <span class="base-year">${state.year}</span>
+      ${phoneMarkup}
       ${address}
     </div>
     ${pad}

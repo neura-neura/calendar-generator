@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Diseña calendarios con tu marca y prepara hojas listas para imprimir.">
+  <title>Taller Calendario</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./calendar.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#vista">Saltar a la vista previa</a>
+  <header class="mast">
+    <div class="mast-inner">
+      <div class="identity"><span class="app-icon" data-icon="calendar"></span><span>Taller <strong>Calendario</strong></span></div>
+      <button class="button primary" id="export" type="button"><span data-icon="download"></span> Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="intro">
+      <h1>Calendarios personalizados</h1>
+      <p>Combina tu marca, tus colores y tus fechas en un calendario listo para imprimir.</p>
+    </div>
+
+    <div class="layout">
+      <aside class="settings" aria-label="Configuración del calendario">
+        <section class="panel">
+          <div class="panel-title"><span class="section-icon" data-icon="image"></span><h2>Identidad visual</h2></div>
+          <div class="uploads">
+            <div class="upload">
+              <input type="file" id="logo" accept="image/png,image/jpeg,image/webp" aria-describedby="logo-status">
+              <label for="logo"><span data-icon="layers"></span><strong>Logotipo</strong><span id="logo-status">Subir imagen</span></label>
+              <button type="button" class="remove" id="remove-logo" aria-label="Quitar logotipo" hidden>×</button>
+            </div>
+            <div class="upload">
+              <input type="file" id="background" accept="image/png,image/jpeg,image/webp" aria-describedby="background-status">
+              <label for="background"><span data-icon="image"></span><strong>Fondo</strong><span id="background-status">Subir imagen</span></label>
+              <button type="button" class="remove" id="remove-background" aria-label="Quitar fondo" hidden>×</button>
+            </div>
+          </div>
+          <p class="hint" id="image-message" aria-live="polite">PNG, JPG o WebP · hasta 20 MB por imagen</p>
+
+          <label class="field">Nombre de la marca <span class="optional">Opcional</span>
+            <input id="brand" type="text" placeholder="Ej. Estudio Norte" maxlength="48">
+          </label>
+          <details class="disclosure">
+            <summary><span data-icon="contact"></span> Datos de contacto <span class="optional">Opcional</span></summary>
+            <div class="detail-fields">
+              <label class="field">Teléfono o WhatsApp <input id="phone" type="tel" placeholder="Ej. 55 1234 5678" maxlength="27"></label>
+              <label class="field">Ubicación <input id="location" type="text" placeholder="Ej. Ciudad de México" maxlength="42"></label>
+            </div>
+          </details>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title"><span class="section-icon" data-icon="palette"></span><h2>Color y formato</h2></div>
+          <label class="field">Paleta de colores
+            <select id="palette">
+              <option value="both">Automática · logo y fondo</option>
+              <option value="background">Desde el fondo</option>
+              <option value="logo">Desde el logotipo</option>
+              <option value="season">Colección mensual</option>
+              <option value="custom">Color personalizado</option>
+            </select>
+          </label>
+          <div class="swatch-line">
+            <div id="swatches" class="swatches" aria-label="Colores aplicados"></div>
+            <span class="hint" id="palette-description"></span>
+          </div>
+          <label class="field custom-color" id="custom-field" hidden>Color base <input type="color" id="custom-color" value="#6046b7"></label>
+          <div class="field-row">
+            <label class="field">Año <input id="year" type="number" value="2027" min="1900" max="2199" required></label>
+            <label class="field">Proporción
+              <select id="ratio"><option value="4:3">4:3 horizontal</option><option value="16:9">16:9 horizontal</option></select>
+            </label>
+          </div>
+          <details class="disclosure">
+            <summary><span data-icon="settings"></span> Opciones del calendario</summary>
+            <div class="detail-fields">
+              <label class="check"><input type="checkbox" id="weeks" checked> Números de semana ISO</label>
+              <label class="check"><input type="checkbox" id="neighbors" checked> Mes anterior y siguiente</label>
+            </div>
+          </details>
+        </section>
+      </aside>
+
+      <section id="vista" class="studio" aria-labelledby="preview-title">
+        <div class="studio-toolbar">
+          <div><h2 id="preview-title">Vista previa</h2><p id="preview-meta"></p></div>
+          <div class="transport">
+            <button class="button icon-button" type="button" id="previous" aria-label="Mes anterior"><span data-icon="left"></span></button>
+            <button class="button icon-button" type="button" id="next" aria-label="Mes siguiente"><span data-icon="right"></span></button>
+          </div>
+        </div>
+        <div class="stage" id="stage"><div id="preview" class="preview-paper"></div></div>
+        <div class="studio-bottom">
+          <nav id="months" class="months" aria-label="Meses"></nav>
+          <div class="preview-footer">
+            <span class="hint">Elige un día para añadir una nota.</span>
+            <button type="button" class="button quiet" id="note-button"><span data-icon="edit"></span> Añadir fecha especial</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <noscript>Activa JavaScript para usar el editor de calendarios.</noscript>
+  </main>
+
+  <dialog id="print-dialog" aria-labelledby="print-title">
+    <form id="print-form">
+      <div class="dialog-heading"><h2 id="print-title">Preparar impresión</h2><button type="button" class="button icon-button dismiss" aria-label="Cerrar">×</button></div>
+      <label class="field">Páginas <select id="scope"><option value="month">Mes en vista previa</option><option value="year">Año completo · 12 hojas</option></select></label>
+      <div class="field-row">
+        <label class="field">Papel <select id="paper"><option value="letter">Carta horizontal</option><option value="a4">A4 horizontal</option></select></label>
+        <label class="field">Margen mínimo <select id="margin"><option value="10">10 mm</option><option value="12" selected>12 mm</option><option value="15">15 mm</option></select></label>
+      </div>
+      <p class="dialog-help">Elige «Guardar como PDF» o tu impresora en el diálogo del navegador. Usa escala del 100 %, activa los gráficos de fondo y desactiva encabezados y pies de página.</p>
+      <div class="dialog-actions"><button type="button" class="button dismiss">Volver</button><button class="button primary" type="submit"><span data-icon="printer"></span> Imprimir diseño</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="note-dialog" aria-labelledby="note-title">
+    <form id="note-form">
+      <div class="dialog-heading"><h2 id="note-title">Fecha especial</h2><button type="button" class="button icon-button dismiss" aria-label="Cerrar">×</button></div>
+      <label class="field">Día <select id="note-day"></select></label>
+      <label class="field">Nota <input id="note-text" type="text" maxlength="42" placeholder="Ej. Aniversario"></label>
+      <div class="dialog-actions"><button class="button" id="delete-note" type="button">Quitar nota</button><button class="button primary" type="submit">Guardar nota</button></div>
+    </form>
+  </dialog>
+
+  <div id="announcement" class="sr-only" role="status"></div>
+  <div id="print-pages"></div>
+</body>
+</html>

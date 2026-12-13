@@ -97,6 +97,7 @@ h1, h2 { text-wrap: balance; }
 .field input:user-invalid { border-color: #b5234c; }
 .field input[type="color"] { padding: 5px; }
 .custom-color { margin-bottom: 12px; }
+.business-phrase-field { margin-top: 12px; }
 .disclosure { margin-top: 12px; border-top: 1px solid var(--line); }
 .disclosure summary {
   list-style: none; display: flex; align-items: center; gap: 7px; min-height: 37px;
@@ -239,19 +240,32 @@ dialog form { display: grid; gap: 14px; }
 }
 .base-info > :not(.logo-slot) { flex: none; }
 .logo-slot {
+  --logo-padding: 1.3cqw;
   display: flex; justify-content: center; width: 100%; min-height: 0;
-  height: min(31cqw, calc(83cqw / var(--logo-aspect) + 1.3cqw));
+  height: min(var(--logo-height), calc(var(--logo-width) / var(--logo-aspect) + var(--logo-padding)));
 }
+.logo-slot:has(.logo-frame) { --logo-padding: 0cqw; }
 .brand-logo {
-  display: block; width: auto; max-width: 83cqw; height: 100%; padding: .65cqw; object-fit: contain;
+  display: block; width: auto; max-width: var(--logo-width); height: 100%; padding: .65cqw; object-fit: contain;
   border-radius: 1.7cqw; background: #fff;
 }
+.logo-frame {
+  position: relative; height: 100%; aspect-ratio: var(--logo-aspect); max-width: var(--logo-width);
+  overflow: hidden; border-radius: 1.7cqw; background: #fff;
+}
+.logo-frame .brand-logo { position: absolute; inset: 0; width: 100%; padding: 0; object-fit: cover; }
+.logo-controls output { float: right; color: var(--primary); font-variant-numeric: tabular-nums; }
+.logo-controls input[type="range"] { padding: 0; accent-color: var(--primary); border: none; background: transparent; }
 .brand-name {
   font-weight: 780; font-size: 6cqw; letter-spacing: -.04em; line-height: .95;
   overflow-wrap: anywhere; max-width: 100%;
 }
 .has-logo .brand-name, .has-details .brand-name { font-size: 4.65cqw; }
-.on-image .brand-name, .on-image .contact-phone, .contact-address {
+.business-phrase {
+  max-width: 100%; font-size: 3cqw; font-weight: 650; line-height: 1.12;
+  overflow-wrap: anywhere; text-wrap: balance;
+}
+.on-image .brand-name, .on-image .business-phrase, .on-image .contact-phone, .contact-address {
   padding: .53cqw 1.4cqw; border-radius: 1.1cqw; background: var(--paper-color); color: var(--calendar-ink);
 }
 .base-year {

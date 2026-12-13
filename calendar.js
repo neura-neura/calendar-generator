@@ -43,7 +43,7 @@ const assetTypes = ['logo', 'background'];
 const holeTopMm = 10;
 const clearanceBelowHoleMm = 4;
 const assetRequests = { logo: 0, background: 0 };
-const valueSettings = ['brand', 'phone', 'location', 'backing-shade', 'backing-ornament', 'palette', 'custom-color', 'pdf-size', 'scope', 'paper', 'margin'];
+const valueSettings = ['brand', 'business-phrase', 'phone', 'location', 'logo-zoom', 'logo-ratio', 'backing-shade', 'backing-ornament', 'palette', 'custom-color', 'pdf-size', 'scope', 'paper', 'margin'];
 const toggleSettings = ['weeks', 'neighbors', 'observances'];
 const imageWrites = new Map();
 const storageErrors = new Set();
@@ -421,6 +421,16 @@ function addressSize(address) {
   return `${size}cqw`;
 }
 
+function renderLogo(logo, name) {
+  const zoom = Number(get('logo-zoom').value) / 100;
+  const ratio = get('logo-ratio').value;
+  const original = ratio === 'original';
+  const [width, height] = ratio.split(':').map(Number);
+  const aspect = original ? logo.aspect : width / height;
+  const image = `<img class="brand-logo" src="${logo.url}" alt="${name ? '' : 'Logotipo'}">`;
+  return `<div class="logo-slot" style="--logo-aspect:${aspect};--logo-height:${31 * zoom}cqw;--logo-width:${Math.min(83, 83 * zoom)}cqw">${original ? image : `<div class="logo-frame">${image}</div>`}</div>`;
+}
+
 function backing(monthlyLeaf = '', forPdf = false) {
   const palette = paletteFor(0);
   const { scale } = selectedSize();
@@ -431,9 +441,10 @@ function backing(monthlyLeaf = '', forPdf = false) {
   const shade = get('backing-shade').value;
   const ornament = get('backing-ornament').value;
   const name = escapeHtml(get('brand').value.trim());
+  const phrase = escapeHtml(get('business-phrase').value.trim());
   const phone = escapeHtml(get('phone').value.trim());
   const location = get('location').value.trim();
-  const logoMarkup = logo ? `<div class="logo-slot" style="--logo-aspect:${logo.aspect}"><img class="brand-logo" src="${logo.url}" alt="${name ? '' : 'Logotipo'}"></div>` : '';
+  const logoMarkup = logo ? renderLogo(logo, name) : '';
   const phoneMarkup = phone ? `<span class="contact-phone">${icon('phone')}${phone}</span>` : '';
   const address = location ? `<div class="contact-address">${icon('pin')}<span style="--address-size:${addressSize(location)}">${escapeHtml(location)}</span></div>` : '';
   const pad = monthlyLeaf
@@ -446,9 +457,10 @@ function backing(monthlyLeaf = '', forPdf = false) {
     ${ornament === 'none' ? '' : `<div class="base-ornaments ${ornament}" aria-hidden="true"><span></span><span></span></div>`}
     <div class="base-outline" aria-hidden="true"></div>
     <span class="hang-marker" aria-hidden="true"></span>
-    <div class="base-info${logo ? ' has-logo' : ''}${phone || location || name ? ' has-details' : ''}${location ? ' has-address' : ''}${background ? ' on-image' : ''}">
-      ${logoMarkup || (name ? '' : '<span class="base-mark" aria-hidden="true">✦</span>')}
+    <div class="base-info${logo ? ' has-logo' : ''}${phone || location || name || phrase ? ' has-details' : ''}${location ? ' has-address' : ''}${background ? ' on-image' : ''}">
+      ${logoMarkup || (name || phrase ? '' : '<span class="base-mark" aria-hidden="true">✦</span>')}
       ${name ? `<div class="brand-name">${name}</div>` : ''}
+      ${phrase ? `<div class="business-phrase">${phrase}</div>` : ''}
       <span class="base-year">${state.year}</span>
       ${phoneMarkup}
       ${address}
@@ -501,6 +513,8 @@ function monthSheet(month, interactive, palette = paletteFor(month)) {
 }
 
 function render() {
+  get('logo-controls').hidden = !state.assets.logo;
+  get('logo-zoom-value').textContent = `${get('logo-zoom').value} %`;
   const { month, year, view } = state;
   const { scale } = selectedSize();
   const baseLabel = sizeLabel(scaledSize(baseSize, scale));
@@ -661,10 +675,10 @@ for (const key of assetTypes) {
   });
 }
 
-for (const id of ['brand', 'phone', 'location', 'custom-color', 'weeks', 'neighbors', 'observances']) {
+for (const id of ['brand', 'business-phrase', 'phone', 'location', 'custom-color', 'weeks', 'neighbors', 'observances']) {
   get(id).addEventListener('input', render);
 }
-for (const id of ['backing-shade', 'backing-ornament']) {
+for (const id of ['backing-shade', 'backing-ornament', 'logo-zoom', 'logo-ratio']) {
   get(id).addEventListener('input', () => {
     if (state.view === 'leaf') state.view = 'mounted';
     render();

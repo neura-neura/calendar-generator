@@ -48,8 +48,30 @@
           </div>
           <p class="hint" id="image-message" aria-live="polite">PNG, JPG o WebP · hasta 20 MB por imagen</p>
 
+          <details class="disclosure logo-controls" id="logo-controls" hidden>
+            <summary><span data-icon="image"></span> Ajustar logotipo</summary>
+            <div class="detail-fields">
+              <label class="field">Zoom <output id="logo-zoom-value" for="logo-zoom">100 %</output>
+                <input id="logo-zoom" type="range" min="50" max="175" step="5" value="100">
+              </label>
+              <label class="field">Proporción del logotipo
+                <select id="logo-ratio" aria-describedby="logo-ratio-hint">
+                  <option value="original">Original</option>
+                  <option value="1:1">1:1 · Cuadrada</option>
+                  <option value="4:3">4:3 · Horizontal</option>
+                  <option value="16:9">16:9 · Panorámica</option>
+                  <option value="3:4">3:4 · Vertical</option>
+                </select>
+              </label>
+              <p class="hint" id="logo-ratio-hint">Original conserva la forma. Las demás proporciones aplican un recorte centrado. El zoom se ajusta al espacio disponible.</p>
+            </div>
+          </details>
+
           <label class="field">Nombre de la marca <span class="optional">Opcional</span>
             <input id="brand" type="text" placeholder="Ej. Estudio Norte" maxlength="48">
+          </label>
+          <label class="field business-phrase-field">Frase del negocio <span class="optional">Opcional</span>
+            <input id="business-phrase" type="text" placeholder="Ej. Hecho con cariño" maxlength="60">
           </label>
           <details class="disclosure">
             <summary><span data-icon="contact"></span> Datos de contacto <span class="optional">Opcional</span></summary>

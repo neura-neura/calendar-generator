@@ -229,9 +229,9 @@ dialog form { display: grid; gap: 14px; }
 .base-ornaments.dots > span + span { top: 11%; }
 .base-outline { position: absolute; inset: 1.2cqw; border: .34cqw solid #fff8; border-radius: 2.8cqw; }
 .base-watermark {
-  position: absolute; left: 2.4cqw; bottom: 1.45cqw;
-  color: #fffc; font-size: 1.65cqw; font-weight: 650; line-height: 1;
-  text-shadow: 0 0 .16cqw #181120e0, 0 .11cqw .23cqw #181120d0;
+  position: absolute; left: 4cqw; bottom: 1.95cqw;
+  color: #ffffff73; font-size: 1.37cqw; font-weight: 550; line-height: 1;
+  text-shadow: 0 .07cqw .14cqw #18112050;
 }
 .hang-marker {
   position: absolute; top: var(--hole-top-on-base); left: 50%; transform: translate(-50%, -50%);

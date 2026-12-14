@@ -37,16 +37,17 @@ function marks(pdf, { x, y, width, height }) {
   }
 }
 
-function heading(pdf, page, margin, title) {
+function heading(pdf, page, margin) {
   const end = page.width - margin - .2;
   const start = end - 50;
   const y = margin + .25;
   pdf.setDrawColor(32).setTextColor(32).setLineWidth(.16);
-  pdf.setFont('helvetica', 'bold').setFontSize(8).text(title, margin + .2, y + 3.2);
+  pdf.setFont('helvetica', 'bold').setFontSize(8).text(page.title, margin + .2, y + 2);
+  pdf.setFont('helvetica', 'normal').setFontSize(6.5).setTextColor(90).text(page.countLabel, margin + .2, y + 4.65);
   pdf.line(start, y, end, y);
   pdf.line(start, y, start, y + 2.4);
   pdf.line(end, y, end, y + 2.4);
-  pdf.setFont('helvetica', 'normal').setFontSize(7).text('5 cm · Tamaño real (100 %)', (start + end) / 2, y + 3.2, { align: 'center' });
+  pdf.setFontSize(7).setTextColor(32).text('5 cm · Tamaño real (100 %)', (start + end) / 2, y + 3.2, { align: 'center' });
 }
 
 async function capture(host, markup, { width, height }) {
@@ -108,16 +109,16 @@ export async function downloadPdf(pages, margin, filename, updateProgress) {
   host.className = 'pdf-capture';
   host.setAttribute('aria-hidden', 'true');
   document.body.append(host);
-  const pieceCount = pages.reduce((total, page) => total + page.placements.length, 0);
-  let done = 0;
+  const images = new Map();
   try {
     for (const [index, page] of pages.entries()) {
       if (index) pdf.addPage(format(page), orientation(page));
-      heading(pdf, page, margin, page.title);
+      updateProgress(index + 1, pages.length);
+      heading(pdf, page, margin);
       for (const placement of page.placements) {
-        updateProgress(++done, pieceCount);
-        const png = await capture(host, placement.markup, placement);
-        pdf.addImage(png, 'PNG', placement.x, placement.y, placement.width, placement.height, undefined, 'FAST');
+        const { key, markup, x, y, width, height } = placement;
+        if (!images.has(key)) images.set(key, await capture(host, markup, placement));
+        pdf.addImage(images.get(key), 'PNG', x, y, width, height, key, 'FAST');
         marks(pdf, placement);
       }
     }

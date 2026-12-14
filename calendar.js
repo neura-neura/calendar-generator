@@ -43,7 +43,7 @@ const assetTypes = ['logo', 'background'];
 const holeTopMm = 10;
 const clearanceBelowHoleMm = 4;
 const assetRequests = { logo: 0, background: 0 };
-const valueSettings = ['brand', 'business-phrase', 'phone', 'location', 'logo-zoom', 'logo-ratio', 'backing-shade', 'backing-ornament', 'palette', 'custom-color', 'pdf-size', 'scope', 'paper', 'margin'];
+const valueSettings = ['brand', 'business-phrase', 'phone', 'location', 'logo-zoom', 'logo-ratio', 'backing-shade', 'backing-ornament', 'palette', 'custom-color', 'pdf-size', 'pdf-copies', 'scope', 'paper', 'margin'];
 const toggleSettings = ['weeks', 'neighbors', 'observances'];
 const imageWrites = new Map();
 const storageErrors = new Set();
@@ -96,6 +96,7 @@ function restoreDraft() {
     if (typeof fields[id] !== 'string') continue;
     if (input instanceof HTMLSelectElement && !Array.from(input.options).some(option => option.value === fields[id])) continue;
     input.value = fields[id];
+    if (id === 'pdf-copies' && !input.validity.valid) input.value = input.defaultValue;
   }
   toggleSettings.forEach(id => {
     if (typeof fields[id] === 'boolean') get(id).checked = fields[id];
@@ -583,43 +584,55 @@ function printSelection() {
   const paper = get('paper').value;
   const margin = Number(get('margin').value);
   const scope = get('scope').value;
+  const quantity = get('pdf-copies');
+  const copies = quantity.valueAsNumber;
   const includeBase = scope === 'kit' || scope === 'base';
   const included = scope === 'base' ? [] : scope === 'month' ? [state.month] : months.map((_, index) => index);
-  return { ...planPdf({ paper, margin, scale: size.scale, includeBase, months: included }), size, margin, scope };
+  const plan = planPdf({ paper, margin, scale: size.scale, includeBase, months: included, copies: quantity.validity.valid ? copies : 1 });
+  return { ...plan, size, margin, scope, copies, validQuantity: quantity.validity.valid };
 }
 
 function showPrintPlan() {
-  const { pages, base, leaf, monthsPerPage, fits } = printSelection();
+  const { pages, base, leaf, baseCount, leafCount, fits, validQuantity } = printSelection();
   get('pdf-base-size').textContent = sizeLabel(base);
   get('pdf-leaf-size').textContent = sizeLabel(leaf);
-  get('download-pdf').disabled = !fits;
+  get('download-pdf').disabled = !fits || !validQuantity;
   const summary = get('print-summary');
-  summary.classList.toggle('does-not-fit', !fits);
+  summary.classList.toggle('does-not-fit', !fits || !validQuantity);
+  if (!validQuantity) {
+    summary.textContent = 'Ingresa una cantidad entera de 1 a 100 copias.';
+    return;
+  }
   if (!fits) {
     summary.textContent = 'La base extra grande no deja espacio para las marcas de corte en A4 con margen de 15 mm. Elige 10 o 12 mm, o papel Carta.';
     return;
   }
-  const includesBase = pages[0].type === 'base';
-  const count = pages.length - Number(includesBase);
   const items = [];
-  if (includesBase) items.push('1 página para la base');
-  if (count) items.push(`${count} ${count === 1 ? 'página' : 'páginas'} para los meses (${monthsPerPage} por página)`);
-  summary.textContent = `${items.join(' y ')}.`;
+  const basePages = pages.filter(page => page.type === 'base').length;
+  const leafPages = pages.length - basePages;
+  if (baseCount) items.push(`${baseCount} ${baseCount === 1 ? 'base' : 'bases'} en ${basePages} ${basePages === 1 ? 'página' : 'páginas'}`);
+  if (leafCount) items.push(`${leafCount} ${leafCount === 1 ? 'hoja mensual' : 'hojas mensuales'} en ${leafPages} ${leafPages === 1 ? 'página' : 'páginas'}`);
+  summary.textContent = `${items.join(' · ')}.`;
 }
 
 function exportPages(pages, base, leaf) {
+  const designs = new Map();
   return pages.map(page => {
-    const placements = page.placements.map(position => ({
-      ...position,
-      markup: page.type === 'base' ? backing('', true) : monthSheet(position.month, false),
-    }));
+    const placements = page.placements.map(position => {
+      const key = position.month === null ? 'base' : `month-${position.month}`;
+      if (!designs.has(key)) designs.set(key, position.month === null ? backing('', true) : monthSheet(position.month, false));
+      return { ...position, key, markup: designs.get(key) };
+    });
     const start = placements[0].month;
     const end = placements.at(-1).month;
     const range = start === end ? months[start] : `${months[start]} a ${months[end].toLowerCase()}`;
     const title = page.type === 'base'
       ? `Base · ${sizeLabel(base)} · Cartulina · Perfora el punto a ${holeTopMm / 10} cm del borde`
       : `${range} ${state.year} · ${sizeLabel(leaf)}`;
-    return { ...page, title, placements };
+    const last = page.first + placements.length - 1;
+    const rangeOnPage = page.first === last ? `${last}` : `${page.first} a ${last}`;
+    const label = page.type === 'base' ? 'Bases' : 'Hojas mensuales';
+    return { ...page, title, countLabel: `${label} ${rangeOnPage} de ${page.total}`, placements };
   });
 }
 const dimensions = document.documentElement.style;
@@ -739,6 +752,7 @@ async function openPdfDialog() {
 get('export').addEventListener('click', openPdfDialog);
 get('mobile-export').addEventListener('click', openPdfDialog);
 for (const id of ['scope', 'paper', 'margin']) get(id).addEventListener('change', showPrintPlan);
+get('pdf-copies').addEventListener('input', showPrintPlan);
 get('pdf-size').addEventListener('change', () => {
   render();
   showPrintPlan();
@@ -755,12 +769,12 @@ get('print-dialog').addEventListener('cancel', event => {
 get('print-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (exporting) return;
-  const { pages, base, leaf, size, margin, scope, fits } = printSelection();
-  if (!fits) return;
+  const { pages, base, leaf, size, margin, scope, copies, fits, validQuantity } = printSelection();
+  if (!fits || !validQuantity) return;
 
   const form = event.currentTarget;
   const status = get('pdf-status');
-  const controls = [...form.querySelectorAll('select, button')];
+  const controls = [...form.querySelectorAll('input, select, button')];
   const suffix = scope === 'month' ? months[state.month].toLowerCase() : scope === 'base' ? 'base' : scope === 'year' ? 'meses' : 'completo';
   exporting = true;
   controls.forEach(control => { control.disabled = true; });
@@ -768,8 +782,9 @@ get('print-form').addEventListener('submit', async event => {
   status.textContent = 'Preparando el PDF…';
   try {
     const sizeName = size.name.toLowerCase().replaceAll(' ', '-');
-    await downloadPdf(exportPages(pages, base, leaf), margin, `calendario-${state.year}-${sizeName}-${suffix}.pdf`,
-      (step, total) => { status.textContent = `Preparando pieza ${step} de ${total}…`; });
+    const quantitySuffix = copies === 1 ? '' : `-${copies}-copias`;
+    await downloadPdf(exportPages(pages, base, leaf), margin, `calendario-${state.year}-${sizeName}-${suffix}${quantitySuffix}.pdf`,
+      (step, total) => { status.textContent = `Preparando página ${step} de ${total}…`; });
     get('print-dialog').close();
     get('announcement').textContent = 'PDF descargado.';
   } catch (error) {

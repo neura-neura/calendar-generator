@@ -31,27 +31,36 @@ function gridFor(paper, piece, margin) {
   return { width, height, columns, capacity: columns * rows };
 }
 
-export function planPdf({ paper, margin, scale, includeBase, months }) {
-  const portrait = paperSizes[paper];
-  const landscape = [...portrait].reverse();
+function bestGrid(paper, piece, margin, count) {
+  const portrait = gridFor(paper, piece, margin);
+  const landscape = gridFor([...paper].reverse(), piece, margin);
+  return Math.min(landscape.capacity, count) > Math.min(portrait.capacity, count) ? landscape : portrait;
+}
+
+export function planPdf({ paper, margin, scale, includeBase, months, copies = 1 }) {
   const base = scaledSize(baseSize, scale);
   const leaf = scaledSize(leafSize, scale);
-  const baseGrid = gridFor(portrait, base, margin);
-  const uprightLeaves = gridFor(portrait, leaf, margin);
-  const sidewaysPaper = gridFor(landscape, leaf, margin);
-  const leafGrid = Math.min(sidewaysPaper.capacity, months.length) > Math.min(uprightLeaves.capacity, months.length)
-    ? sidewaysPaper : uprightLeaves;
-  if ((includeBase && !baseGrid.capacity) || (months.length && !leafGrid.capacity)) {
-    return { pages: [], base, leaf, monthsPerPage: 0, fits: false };
+  const baseCount = includeBase ? copies : 0;
+  const leafCount = months.length * copies;
+  const baseGrid = bestGrid(paperSizes[paper], base, margin, baseCount);
+  const leafGrid = bestGrid(paperSizes[paper], leaf, margin, leafCount);
+  if ((baseCount && !baseGrid.capacity) || (leafCount && !leafGrid.capacity)) {
+    return { pages: [], base, leaf, fits: false };
   }
 
-  const pages = [];
-  if (includeBase) pages.push({ type: 'base', ...baseGrid, placements: placements(baseGrid, base, [null], margin) });
-  for (let start = 0; start < months.length; start += leafGrid.capacity) {
-    const batch = months.slice(start, start + leafGrid.capacity);
-    pages.push({ type: 'leaf', ...leafGrid, placements: placements(leafGrid, leaf, batch, margin) });
-  }
-  return { pages, base, leaf, monthsPerPage: Math.min(leafGrid.capacity, months.length), fits: true };
+  const sections = [
+    { type: 'base', grid: baseGrid, piece: base, items: Array(baseCount).fill(null) },
+    { type: 'leaf', grid: leafGrid, piece: leaf, items: months.flatMap(month => Array(copies).fill(month)) },
+  ];
+  const pages = sections.flatMap(({ type, grid, piece, items }) => {
+    const result = [];
+    for (let start = 0; start < items.length; start += grid.capacity) {
+      const batch = items.slice(start, start + grid.capacity);
+      result.push({ type, ...grid, first: start + 1, total: items.length, placements: placements(grid, piece, batch, margin) });
+    }
+    return result;
+  });
+  return { pages, base, leaf, baseCount, leafCount, fits: true };
 }
 
 function placements(page, piece, items, margin) {

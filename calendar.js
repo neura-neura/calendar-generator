@@ -593,7 +593,7 @@ function printSelection() {
 }
 
 function showPrintPlan() {
-  const { pages, base, leaf, baseCount, leafCount, fits, validQuantity } = printSelection();
+  const { pages, base, leaf, baseCount, leafCount, size, fits, validQuantity } = printSelection();
   get('pdf-base-size').textContent = sizeLabel(base);
   get('pdf-leaf-size').textContent = sizeLabel(leaf);
   get('download-pdf').disabled = !fits || !validQuantity;
@@ -612,7 +612,9 @@ function showPrintPlan() {
   const leafPages = pages.length - basePages;
   if (baseCount) items.push(`${baseCount} ${baseCount === 1 ? 'base' : 'bases'} en ${basePages} ${basePages === 1 ? 'página' : 'páginas'}`);
   if (leafCount) items.push(`${leafCount} ${leafCount === 1 ? 'hoja mensual' : 'hojas mensuales'} en ${leafPages} ${leafPages === 1 ? 'página' : 'páginas'}`);
-  summary.textContent = `${items.join(' · ')}.`;
+  const tip = size.scale === 1.5 && baseCount > 1 && basePages === baseCount
+    ? ' En A4 con margen de 10 mm caben dos bases medianas por página.' : '';
+  summary.textContent = `${items.join(' · ')}.${tip}`;
 }
 
 function exportPages(pages, base, leaf) {

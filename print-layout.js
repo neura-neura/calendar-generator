@@ -9,8 +9,9 @@ export const sizes = [
 ];
 
 const paperSizes = { letter: [215.9, 279.4], a4: [210, 297] };
-const gap = 4;
-const trimClearance = 2;
+// Leave room for opposing 1.6 mm crop marks with space between them.
+const gap = 3.4;
+const trimClearance = 1.7;
 const headingHeight = 5;
 const toCentimeters = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 3 });
 
@@ -32,9 +33,19 @@ function gridFor(paper, piece, margin) {
 }
 
 function bestGrid(paper, piece, margin, count) {
-  const portrait = gridFor(paper, piece, margin);
-  const landscape = gridFor([...paper].reverse(), piece, margin);
-  return Math.min(landscape.capacity, count) > Math.min(portrait.capacity, count) ? landscape : portrait;
+  const landscape = [...paper].reverse();
+  const turned = { width: piece.height, height: piece.width };
+  const options = [
+    { ...gridFor(paper, piece, margin), turned: false },
+    { ...gridFor(paper, turned, margin), turned: true },
+    { ...gridFor(landscape, piece, margin), turned: false },
+    { ...gridFor(landscape, turned, margin), turned: true },
+  ];
+  return options.reduce((best, next) => {
+    // Prefer the first orientation when the total paper count is the same.
+    const sheetCount = grid => grid.capacity ? Math.ceil(count / grid.capacity) : Infinity;
+    return sheetCount(next) < sheetCount(best) ? next : best;
+  });
 }
 
 export function planPdf({ paper, margin, scale, includeBase, months, copies = 1 }) {
@@ -66,14 +77,16 @@ export function planPdf({ paper, margin, scale, includeBase, months, copies = 1 
 function placements(page, piece, items, margin) {
   const columns = Math.min(page.columns, items.length);
   const yStart = margin + trimClearance + headingHeight;
+  const width = page.turned ? piece.height : piece.width;
+  const height = page.turned ? piece.width : piece.height;
   return items.map((month, index) => {
     const row = Math.floor(index / columns);
     const inRow = Math.min(columns, items.length - row * columns);
-    const occupiedWidth = inRow * piece.width + (inRow - 1) * gap;
+    const occupiedWidth = inRow * width + (inRow - 1) * gap;
     return {
-      month, ...piece,
-      x: (page.width - occupiedWidth) / 2 + (index % columns) * (piece.width + gap),
-      y: yStart + row * (piece.height + gap),
+      month, width, height, turned: page.turned, pieceWidth: piece.width, pieceHeight: piece.height,
+      x: (page.width - occupiedWidth) / 2 + (index % columns) * (width + gap),
+      y: yStart + row * (height + gap),
     };
   });
 }

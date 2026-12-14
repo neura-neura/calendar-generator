@@ -27,14 +27,17 @@ function loadLibraries() {
   return libraries;
 }
 
-function marks(pdf, { x, y, width, height }) {
+function marks(context, { x, y, width, height }) {
   const length = 1.6;
+  context.beginPath();
   for (const [horizontal, directionX] of [[x, -1], [x + width, 1]]) {
     for (const [vertical, directionY] of [[y, -1], [y + height, 1]]) {
-      pdf.line(horizontal, vertical, horizontal + length * directionX, vertical);
-      pdf.line(horizontal, vertical, horizontal, vertical + length * directionY);
+      context.moveTo(horizontal + length * directionX, vertical);
+      context.lineTo(horizontal, vertical);
+      context.lineTo(horizontal, vertical + length * directionY);
     }
   }
+  context.stroke();
 }
 
 function heading(pdf, page, margin) {
@@ -50,7 +53,16 @@ function heading(pdf, page, margin) {
   pdf.setFontSize(7).setTextColor(32).text('5 cm · Tamaño real (100 %)', (start + end) / 2, y + 3.2, { align: 'center' });
 }
 
-async function capture(host, markup, { width, height }) {
+function encode(canvas, format, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error('No se pudo convertir el diseño en una imagen.'));
+    }, format, quality);
+  });
+}
+
+async function capture(host, markup, { pieceWidth: width, pieceHeight: height }) {
   host.innerHTML = markup;
   const piece = host.firstElementChild;
   const size = { width: width * pixelsPerMillimeter, height: height * pixelsPerMillimeter };
@@ -78,11 +90,43 @@ async function capture(host, markup, { width, height }) {
     context.fillStyle = backgroundColor;
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
-  const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  const png = await encode(canvas, 'image/png');
   canvas.width = 1;
   canvas.height = 1;
-  if (!png) throw new Error('No se pudo convertir la pieza en una imagen.');
-  return new Uint8Array(await png.arrayBuffer());
+  return png;
+}
+
+async function renderPrintPage(host, page, pieces) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(page.width * resolution / 25.4);
+  canvas.height = Math.round(page.height * resolution / 25.4);
+  const context = canvas.getContext('2d', { alpha: false });
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.scale(canvas.width / page.width, canvas.height / page.height);
+  context.lineWidth = .16;
+  context.strokeStyle = '#202020';
+  context.imageSmoothingQuality = 'high';
+  const bitmaps = new Map();
+  try {
+    for (const position of page.placements) {
+      const { key, markup, x, y, turned, pieceWidth, pieceHeight } = position;
+      if (!pieces.has(key)) pieces.set(key, await capture(host, markup, position));
+      if (!bitmaps.has(key)) bitmaps.set(key, await createImageBitmap(pieces.get(key)));
+      context.save();
+      context.translate(x + (turned ? position.width : 0), y);
+      if (turned) context.rotate(Math.PI / 2);
+      context.drawImage(bitmaps.get(key), 0, 0, pieceWidth, pieceHeight);
+      context.restore();
+      marks(context, position);
+    }
+    const jpeg = await encode(canvas, 'image/jpeg', .96);
+    return new Uint8Array(await jpeg.arrayBuffer());
+  } finally {
+    for (const bitmap of bitmaps.values()) bitmap.close();
+    canvas.width = 1;
+    canvas.height = 1;
+  }
 }
 
 function download(blob, filename) {
@@ -101,7 +145,7 @@ export async function downloadPdf(pages, margin, filename, updateProgress) {
   const { jsPDF } = window.jspdf;
   const format = page => [page.width, page.height];
   const orientation = page => page.width > page.height ? 'landscape' : 'portrait';
-  const pdf = new jsPDF({ unit: 'mm', format: format(pages[0]), orientation: orientation(pages[0]), compress: true });
+  const pdf = new jsPDF({ unit: 'mm', format: format(pages[0]), orientation: orientation(pages[0]), compress: true, putOnlyUsedFonts: true });
   pdf.setProperties({ title: filename.replace(/\.pdf$/, '') });
   pdf.viewerPreferences({ PrintScaling: 'None' });
 
@@ -109,18 +153,20 @@ export async function downloadPdf(pages, margin, filename, updateProgress) {
   host.className = 'pdf-capture';
   host.setAttribute('aria-hidden', 'true');
   document.body.append(host);
-  const images = new Map();
+  const pieces = new Map();
+  const layouts = new Map();
   try {
     for (const [index, page] of pages.entries()) {
       if (index) pdf.addPage(format(page), orientation(page));
       updateProgress(index + 1, pages.length);
-      heading(pdf, page, margin);
-      for (const placement of page.placements) {
-        const { key, markup, x, y, width, height } = placement;
-        if (!images.has(key)) images.set(key, await capture(host, markup, placement));
-        pdf.addImage(images.get(key), 'PNG', x, y, width, height, key, 'FAST');
-        marks(pdf, placement);
+      const signature = JSON.stringify([page.width, page.height, page.placements.map(({ key, x, y, turned }) => [key, x, y, turned])]);
+      if (!layouts.has(signature)) {
+        const data = await renderPrintPage(host, page, pieces);
+        layouts.set(signature, { data, alias: `print-page-${layouts.size}` });
       }
+      const { data, alias } = layouts.get(signature);
+      pdf.addImage(data, 'JPEG', 0, 0, page.width, page.height, alias);
+      heading(pdf, page, margin);
     }
     download(pdf.output('blob'), filename);
   } finally {

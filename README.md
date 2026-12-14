@@ -21,4 +21,6 @@ Las fechas cívicas corresponden al día conmemorativo. [Calendario Cívico de M
 
 La base extra grande cabe en Carta con los tres márgenes y en A4 con 10 o 12 mm. Sus piezas mantienen el tamaño seleccionado en el archivo, incluida la base con el fondo.
 
+El PDF puede girar el papel o las piezas para usar menos páginas. Para imprimir dos bases medianas por página, elige A4 con un margen de 10 mm. El arte y las marcas de corte se integran en una imagen opaca de 300 ppp por página.
+
 Las dimensiones y la distribución del papel están en `print-layout.js`, los colores en `calendar.js` y las fechas en `observances.js`. El navegador genera el PDF en `pdf-export.js` con jsPDF y html-to-image, cuyas licencias están en `vendor/`. GitHub Pages publica los archivos estáticos desde la raíz de `main`.

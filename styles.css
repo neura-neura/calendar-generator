@@ -267,7 +267,7 @@ dialog form { display: grid; gap: 14px; }
 }
 .has-logo .brand-name, .has-details .brand-name { font-size: 4.65cqw; }
 .business-phrase {
-  max-width: 100%; font-size: 3cqw; font-weight: 650; line-height: 1.12;
+  max-width: 100%; font-size: var(--phrase-size, 3cqw); font-weight: 650; line-height: 1.12;
   overflow-wrap: anywhere; text-wrap: balance;
 }
 .on-image .brand-name, .on-image .business-phrase, .on-image .contact-phone, .contact-address {
@@ -288,9 +288,9 @@ dialog form { display: grid; gap: 14px; }
 .has-address .base-year { font-size: 5.6cqw; }
 .has-address .base-mark { font-size: 8cqw; }
 .contact-address { display: flex; align-items: flex-start; gap: .8cqw; min-width: 0; }
-.contact-address span, .address-meter { font-weight: 700; line-height: 1.16; white-space: pre-line; overflow-wrap: anywhere; }
+.address-text { font-weight: 700; line-height: 1.16; white-space: pre-line; overflow-wrap: anywhere; }
 .contact-address span { min-width: 0; max-width: 76cqw; font-size: var(--address-size); }
-.address-meter { position: fixed; inset: 0 auto auto 0; width: 760px; visibility: hidden; text-align: center; }
+.backing-text-meter { position: fixed; inset: 0 auto auto 0; max-width: none; visibility: hidden; text-align: center; }
 .pad-slot {
   position: absolute; left: 50%; top: var(--pad-top-on-base); translate: -50% 0;
   width: var(--pad-width-on-base); aspect-ratio: var(--pad-ratio);

@@ -395,19 +395,20 @@ function miniCalendar(year, month) {
 
 const noteKey = (month, day) => `${state.year}-${month + 1}-${day}`;
 
-function addressSize(address) {
+function fitBackingText(value, { kind, width, maxHeight, maxSize }) {
   const meter = document.createElement('div');
-  meter.className = 'address-meter';
+  meter.className = `backing-text-meter ${kind}`;
+  meter.style.width = `${width * 10}px`;
   meter.setAttribute('aria-hidden', 'true');
-  meter.textContent = address;
+  meter.textContent = value;
   document.body.append(meter);
 
   // Measure against a 1000px-wide backing to get a size usable at any scale.
   const fits = size => {
     meter.style.fontSize = `${size * 10}px`;
-    return meter.getBoundingClientRect().height <= 125;
+    return meter.getBoundingClientRect().height <= maxHeight * 10;
   };
-  let size = 3.3;
+  let size = maxSize;
   if (!fits(size)) {
     let low = 0;
     let high = size;
@@ -420,6 +421,14 @@ function addressSize(address) {
   }
   meter.remove();
   return `${size}cqw`;
+}
+
+function businessPhraseSize(phrase) {
+  const length = Array.from(phrase).length;
+  if (length <= 60) return '3cqw';
+  return fitBackingText(phrase, {
+    kind: 'business-phrase', width: 83, maxHeight: 7.4, maxSize: 3 * Math.sqrt(60 / length),
+  });
 }
 
 function renderLogo(logo, name) {
@@ -442,12 +451,13 @@ function backing(monthlyLeaf = '', forPdf = false) {
   const shade = get('backing-shade').value;
   const ornament = get('backing-ornament').value;
   const name = escapeHtml(get('brand').value.trim());
-  const phrase = escapeHtml(get('business-phrase').value.trim());
+  const phrase = get('business-phrase').value.trim();
   const phone = escapeHtml(get('phone').value.trim());
   const location = get('location').value.trim();
   const logoMarkup = logo ? renderLogo(logo, name) : '';
   const phoneMarkup = phone ? `<span class="contact-phone">${icon('phone')}${phone}</span>` : '';
-  const address = location ? `<div class="contact-address">${icon('pin')}<span style="--address-size:${addressSize(location)}">${escapeHtml(location)}</span></div>` : '';
+  const addressSize = location && fitBackingText(location, { kind: 'address-text', width: 76, maxHeight: 12.5, maxSize: 3.3 });
+  const address = location ? `<div class="contact-address">${icon('pin')}<span class="address-text" style="--address-size:${addressSize}">${escapeHtml(location)}</span></div>` : '';
   const pad = monthlyLeaf
     ? `<div class="pad-slot mounted-pad">${monthlyLeaf}</div>`
     : `<div class="pad-slot slot-guide"><span class="staple-mark" aria-hidden="true"></span>${forPdf ? '' : `<span class="slot-caption">Coloca aquí el taco<small>${sizeLabel(scaledSize(leafSize, scale))}</small></span>`}</div>`;
@@ -461,7 +471,7 @@ function backing(monthlyLeaf = '', forPdf = false) {
     <div class="base-info${logo ? ' has-logo' : ''}${phone || location || name || phrase ? ' has-details' : ''}${location ? ' has-address' : ''}${background ? ' on-image' : ''}">
       ${logoMarkup || (name || phrase ? '' : '<span class="base-mark" aria-hidden="true">✦</span>')}
       ${name ? `<div class="brand-name">${name}</div>` : ''}
-      ${phrase ? `<div class="business-phrase">${phrase}</div>` : ''}
+      ${phrase ? `<div class="business-phrase" style="--phrase-size:${businessPhraseSize(phrase)}">${escapeHtml(phrase)}</div>` : ''}
       <span class="base-year">${state.year}</span>
       ${phoneMarkup}
       ${address}
